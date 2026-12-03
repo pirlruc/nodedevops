@@ -43,12 +43,11 @@ milestones:
             that spans several steps.
           goal: >-
             A scheduled evaluation of a Bombadil web-UI property gate, with
-            the property and the result recorded.
+            the property and the result recorded. No pack ID covers a web UI
+            temporal property yet, so this epic does not cite one.
         acceptance_criteria:
           - The evaluation is scheduled
           - The result is recorded before anyone requires the gate
-        guardrail_refs:
-          - CUI-TEST-003
         tasks:
           - id: NDO-LTL-001-T1
             status: open
@@ -58,5 +57,3 @@ milestones:
                 - .github/workflows/
             verification:
               - The design names a scheduled run
-            guardrail_refs:
-              - CUI-TEST-003

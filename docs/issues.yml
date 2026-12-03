@@ -28,3 +28,35 @@ milestones:
                 - .github/workflows/node-quality.yml
             verification:
               - actionlint .github/workflows/node-quality.yml
+
+      - id: NDO-LTL-001
+        status: open
+        title: Evaluate a web UI temporal-property gate
+        decision: >-
+          In the context of a web UI, facing a flow that unit tests do not
+          constrain over time, we decided to evaluate a temporal-property
+          gate, to achieve a recorded result, accepting that the gate stays
+          experimental until that result is in.
+        overview:
+          problem: >-
+            A web UI can pass its unit tests and still violate a property
+            that spans several steps.
+          goal: >-
+            A scheduled evaluation of a Bombadil web-UI property gate, with
+            the property and the result recorded.
+        acceptance_criteria:
+          - The evaluation is scheduled
+          - The result is recorded before anyone requires the gate
+        guardrail_refs:
+          - CUI-TEST-003
+        tasks:
+          - id: NDO-LTL-001-T1
+            status: open
+            title: Design the scheduled evaluation
+            instructions:
+              files:
+                - .github/workflows/
+            verification:
+              - The design names a scheduled run
+            guardrail_refs:
+              - CUI-TEST-003

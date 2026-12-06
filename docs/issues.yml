@@ -92,3 +92,81 @@ milestones:
                 - .github/workflows/node-quality.yml
             verification:
               - actionlint .github/workflows/node-quality.yml
+
+  - name: Wave 6
+    epics:
+      - id: NDO-WAVE6-001
+        status: open
+        title: Adopt Wave 6 commondevops v6.18.1 workflow gates
+        decision: >-
+          In the context of nodedevops self-CI and scheduled security
+          workflows, facing an outdated commondevops v6.10.0 pin that
+          lacks workflow-policy and schedule-liveness enforcement, we
+          decided to pin both ops-repo-ci callers to commondevops v6.18.1
+          (ec89d06dd7e22d3908717804a2fa2fe3d029bd31) and enable
+          check_schedule_liveness and check_workflow_policy on ci.yml, to
+          achieve a single current CI-034 pin and automated CI-025,
+          CI-058, and cron-liveness verification on every pull request,
+          accepting two extra short-lived jobs in ci.yml.
+        overview:
+          problem: >-
+            Both .github/workflows/ci.yml and .github/workflows/security.yml
+            still pin https://github.com/pirlruc/commondevops/blob/v6.10.0/.github/workflows/ops-repo-ci.yml
+            at v6.10.0 (a2af891c6d05fe2790bc5ddf761252c95185ce5f), and
+            ci.yml does not yet enable the check_schedule_liveness or
+            check_workflow_policy gates added in
+            https://github.com/pirlruc/commondevops/releases/tag/v6.18.1.
+          goal: >-
+            Pin every commondevops caller and scripts_ref in this repository
+            to v6.18.1 (ec89d06dd7e22d3908717804a2fa2fe3d029bd31) and run
+            both workflow-policy and schedule-liveness checks through
+            ops-repo-ci in ci.yml.
+        out_of_scope:
+          - "Top-level permissions remediation (all three workflows already declare permissions: {} per CI-025)"
+          - "Reusable-workflow ref checkout hardening (node-quality.yml:112 already uses inputs.devops_ref || github.sha)"
+          - "Containerdevops pins or script test hermeticity (neither containerdevops pins nor script unit tests exist in this repo)"
+        acceptance_criteria:
+          - "Every pirlruc/commondevops/ uses pin and literal scripts_ref equals ec89d06dd7e22d3908717804a2fa2fe3d029bd31 (v6.18.1) (CI-034)"
+          - ".github/workflows/ci.yml enables check_schedule_liveness: true and check_workflow_policy: true on ops-repo-ci and retains actions: read at job level (CI-025, CI-029, CI-031, CI-058)"
+          - "Local CI parity (sh scripts/check-ci-local.sh) and actionlint pass"
+        guardrail_refs:
+          - CI-018
+          - CI-025
+          - CI-029
+          - CI-031
+          - CI-034
+          - CI-058
+        tasks:
+          - id: NDO-WAVE6-001-T1
+            status: open
+            title: Pin ci.yml and security.yml ops-repo-ci callers to commondevops v6.18.1
+            instructions:
+              files:
+                - .github/workflows/ci.yml
+                - .github/workflows/security.yml
+                - docs/ai-agent-handoff.md
+            verification:
+              - "rg -n 'pirlruc/commondevops/|scripts_ref:' .github/workflows/ matches only ec89d06dd7e22d3908717804a2fa2fe3d029bd31 (v6.18.1)"
+              - "actionlint .github/workflows/ci.yml .github/workflows/security.yml"
+              - "sh scripts/check-ci-local.sh"
+            guardrail_refs:
+              - CI-018
+              - CI-034
+
+          - id: NDO-WAVE6-001-T2
+            status: open
+            title: Enable check_schedule_liveness and check_workflow_policy on ci.yml ops-repo-ci
+            instructions:
+              files:
+                - .github/workflows/ci.yml
+                - docs/workflows.md
+            verification:
+              - "rg -n 'check_schedule_liveness: true|check_workflow_policy: true|actions: read' .github/workflows/ci.yml"
+              - "actionlint .github/workflows/ci.yml"
+              - "sh scripts/check-ci-local.sh"
+              - "workflow-policy and schedule-liveness jobs complete green in ci.yml"
+            guardrail_refs:
+              - CI-025
+              - CI-029
+              - CI-031
+              - CI-058

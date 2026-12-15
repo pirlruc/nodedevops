@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-15
+
+### Added
+
+- `node-quality.yml` accepts an optional `build_command` input (default `""`). When non-empty, it runs after coverage enforcement, reusing the already-installed `node_modules`.
+
 ## [1.3.0] - 2026-11-24
 
 ### Added

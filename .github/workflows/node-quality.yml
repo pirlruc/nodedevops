@@ -28,6 +28,11 @@ on:
         type: string
         default: npx tsc --noEmit
         required: false
+      build_command:
+        description: Optional build command run after tests and coverage
+        type: string
+        default: ""
+        required: false
       statement_coverage:
         description: Minimum statement coverage (NODE-TEST-002 default)
         type: number
@@ -119,6 +124,12 @@ jobs:
           STATEMENTS: ${{ inputs.statement_coverage }}
           BRANCHES: ${{ inputs.branch_coverage }}
         run: node "${GITHUB_WORKSPACE}/.nodedevops/scripts/check-coverage.mjs"
+
+      - name: Build
+        if: ${{ inputs.build_command != '' }}
+        env:
+          BUILD: ${{ inputs.build_command }}
+        run: bash -lc "${BUILD}"
 
       - name: Audit dependencies
         run: npm audit --audit-level=high

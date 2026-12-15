@@ -170,3 +170,40 @@ milestones:
               - CI-029
               - CI-031
               - CI-058
+
+      - id: NDO-BUILD-001
+        status: done
+        title: Add optional build_command input to node-quality.yml
+        decision: >-
+          In the context of Node/TypeScript consumers that run a separate
+          build job after node-quality, facing a duplicate npm ci and runner
+          startup on every PR, we decided to add an optional build_command
+          input to node-quality.yml, to achieve single-install build
+          verification inside the quality job, accepting a slightly longer
+          quality job when build_command is set.
+        overview:
+          problem: >-
+            Consumers running a separate build job repeat npm ci on every PR.
+          goal: >-
+            Add an optional build_command input (default empty) to
+            node-quality.yml that runs after coverage enforcement when set.
+        acceptance_criteria:
+          - "node-quality.yml accepts build_command (default '')"
+          - "sh scripts/check-ci-local.sh passes"
+        guardrail_refs:
+          - CI-008
+          - CI-044
+        tasks:
+          - id: NDO-BUILD-001-T1
+            status: done
+            title: Add build_command input and step to node-quality.yml
+            instructions:
+              files:
+                - .github/workflows/node-quality.yml
+                - docs/workflows.md
+                - CHANGELOG.md
+            verification:
+              - "sh scripts/check-ci-local.sh"
+            guardrail_refs:
+              - CI-008
+              - CI-044

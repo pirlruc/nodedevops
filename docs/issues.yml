@@ -207,3 +207,116 @@ milestones:
             guardrail_refs:
               - CI-008
               - CI-044
+
+      - id: NDO-MUT-001
+        status: open
+        title: Read the Stryker floor from the consumer node profile
+        decision: >-
+          In the context of a scheduled mutation run, facing a score that
+          callers would otherwise hardcode, we decided the reusable Stryker
+          job should read mutation_score_min from the consumer node
+          profile.thresholds.yml, to achieve one org floor, accepting that
+          NDO-TOOLS-001 still has to add the scheduled job.
+        overview:
+          problem: >-
+            node/profile.thresholds.yml has no mutation_score_min key, and
+            node-quality does not run Stryker. NDO-TOOLS-001 schedules
+            Stryker and cites the score, but does not read the consumer
+            profile.
+          goal: >-
+            The scheduled job fails when the mutation score is below the
+            consumer profile value.
+        acceptance_criteria:
+          - node/profile.thresholds.yml defines mutation_score_min
+          - the Stryker job reads that key from the caller checkout
+          - WARN stays out of this gate; a score under the floor fails
+        guardrail_refs:
+          - NODE-TEST-002
+          - CI-008
+        tasks:
+          - id: NDO-MUT-001-T1
+            status: open
+            title: Read mutation_score_min from the consumer profile
+            instructions:
+              files:
+                - .github/workflows/node-quality.yml
+                - docs/guardrails/node/profile.thresholds.yml
+                - CHANGELOG.md
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - NODE-TEST-002
+
+      - id: NDO-E2E-001
+        status: open
+        title: Run Playwright against a caller Compose stack
+        decision: >-
+          In the context of a browser test, facing a workflow that only
+          starts when a web UI exists, we decided a reusable job should
+          start the caller Compose stack and upload the Playwright report,
+          to achieve one end-to-end gate, accepting that the caller still
+          owns the compose file and the spec directory.
+        overview:
+          problem: >-
+            NDO-TOOLS-001 runs Playwright when the repo has a web UI. It
+            does not start the caller stack or upload the report.
+          goal: >-
+            The job brings up the caller Compose project, runs Playwright,
+            and uploads the report.
+        acceptance_criteria:
+          - the job starts the caller Compose stack and waits until it is healthy
+          - Playwright runs from the caller spec directory
+          - the HTML report is uploaded as an artifact
+        guardrail_refs:
+          - NODE-TEST-001
+          - CI-008
+        tasks:
+          - id: NDO-E2E-001-T1
+            status: open
+            title: Add the Compose Playwright job
+            instructions:
+              files:
+                - .github/workflows/node-quality.yml
+                - docs/workflows.md
+                - CHANGELOG.md
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - CI-008
+
+      - id: NDO-COV-001
+        status: open
+        title: Read coverage floors from the consumer node profile
+        decision: >-
+          In the context of a Node quality job, facing callers that repeat
+          the org coverage numbers as workflow inputs, we decided
+          node-quality should read statement_coverage and branch_coverage
+          from the consumer profile.thresholds.yml, to achieve one floor,
+          accepting that an explicit input can still override the file.
+        overview:
+          problem: >-
+            statement_coverage and branch_coverage are inputs with org
+            defaults. Callers copy those numbers instead of pointing at
+            their pinned node profile.
+          goal: >-
+            When the inputs are empty, the job reads the two keys from the
+            caller profile.thresholds.yml.
+        acceptance_criteria:
+          - an empty coverage input reads the consumer profile
+          - a set input still overrides the file
+          - the org default stays 95 for both keys
+        guardrail_refs:
+          - NODE-TEST-002
+          - CI-008
+        tasks:
+          - id: NDO-COV-001-T1
+            status: open
+            title: Read the coverage floors from the profile
+            instructions:
+              files:
+                - .github/workflows/node-quality.yml
+                - CHANGELOG.md
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - NODE-TEST-002

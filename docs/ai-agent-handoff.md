@@ -24,7 +24,7 @@ The analog submodules are private. Dependabot clones them with the `DEPENDABOT_G
 
 `ci.yml` infra-lint must grant `packages: read`. The reusable workflow declares that permission (CI-028). A caller that grants only `contents: read` fails at startup with no jobs.
 
-*Last updated: 2026-12-15 — 1.4.0. Added optional `build_command` input to `node-quality.yml` (`NDO-BUILD-001`).*
+*Last updated: 2026-12-18 — NDO-MUT-001, NDO-E2E-001, and NDO-COV-001 are open proposals. They are not implemented.*
 
 *Last updated: 2026-11-24 — 1.2.0. Dependabot gitsubmodule uses `DEPENDABOT_GITHUB_TOKEN`. Callers pin commondevops v6.9.0.*
 

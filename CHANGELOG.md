@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `docs/issues.yml` proposes an axe accessibility check (NDO-A11Y-001). No workflow changes.
+
 ## [1.4.0] - 2026-12-15
 
 ### Added

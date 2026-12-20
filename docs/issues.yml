@@ -320,3 +320,42 @@ milestones:
               - sh scripts/check-ci-local.sh
             guardrail_refs:
               - NODE-TEST-002
+
+      - id: NDO-A11Y-001
+        status: open
+        title: Check web pages with axe
+        decision: >-
+          In the context of web interfaces, facing an accessibility rule in
+          guardrails 1.22.0 (WEB-A11Y-001) that no job enforces, we decided on
+          an axe run over the caller pages as an option of the Playwright job,
+          to achieve a check on each pull request, accepting that axe finds
+          only part of the WCAG criteria.
+        overview:
+          problem: >-
+            The web pack asks for WCAG 2.2 AA. No workflow runs an
+            accessibility check, and NDO-E2E-001 starts the stack but does not
+            check the pages.
+          goal: >-
+            The browser job runs axe on a caller list of pages and fails on a
+            violation.
+        acceptance_criteria:
+        - The caller lists the pages, and an empty list fails when the option is on
+        - The WCAG 2.2 A and AA rules run in the light and the dark theme
+        - A violation names the page, the rule, and the element
+        - The option depends on the stack of NDO-E2E-001 and does not start a second one
+        guardrail_refs:
+        - NODE-TEST-001
+        - CI-035
+        tasks:
+        - id: NDO-A11Y-001-T1
+          status: open
+          title: Add the axe option to the browser job
+          instructions:
+            files:
+            - .github/workflows/node-quality.yml
+            - docs/workflows.md
+          verification:
+          - sh scripts/check-ci-local.sh
+          guardrail_refs:
+          - NODE-TEST-001
+          - CI-035

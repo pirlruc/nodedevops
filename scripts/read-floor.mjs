@@ -16,8 +16,9 @@ export function resolveFloor(key, input, profile, fallback) {
   if (profile === null) {
     return { value: Number(fallback), source: "org default" };
   }
-  const match = new RegExp(`^${key}:\\s*(\\d+(?:\\.\\d+)?)\\s*(?:#.*)?$`, "m").exec(profile);
-  const value = Number(match?.[1]);
+  const line = profile.split("\n").find((entry) => entry.startsWith(`${key}:`)) ?? "";
+  const text = line.slice(key.length + 1).split("#")[0].trim();
+  const value = /^\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
   if (!(value > 0 && value <= 100)) {
     throw new Error(`${key} is not in the pinned profile`);
   }

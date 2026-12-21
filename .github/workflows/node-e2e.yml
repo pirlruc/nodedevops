@@ -1,0 +1,254 @@
+name: Node e2e
+
+# Start the Compose stack of the caller once and check the app in a real
+# browser: Playwright tests, and optionally accessibility and PWA checks.
+on:
+  workflow_call:
+    inputs:
+      working_directory:
+        description: Directory that contains package.json. Paths below are relative to it
+        type: string
+        default: .
+        required: false
+      node_version:
+        description: Node version for the caller
+        type: string
+        default: "24"
+        required: false
+      playwright_image:
+        description: Playwright image with a digest. Its version must match @playwright/test in the lockfile
+        type: string
+        required: true
+      base_url:
+        description: Address of the app on the runner. The commands get it as BASE_URL
+        type: string
+        required: true
+      compose_files:
+        description: Space-separated compose files of the stack
+        type: string
+        required: true
+      build_command:
+        description: Optional command that runs before the stack starts
+        type: string
+        default: ""
+        required: false
+      prepare_command:
+        description: Optional command before the stack starts, for example to write generated passwords to GITHUB_ENV
+        type: string
+        default: ""
+        required: false
+      seed_command:
+        description: Optional command after the stack is healthy. docker compose finds the stack by itself
+        type: string
+        default: ""
+        required: false
+      test_command:
+        description: Playwright command, run in playwright_image. It must write playwright-report
+        type: string
+        default: npx --no-install playwright test --reporter=list,html
+        required: false
+      test_env:
+        description: Space-separated names of variables from GITHUB_ENV that test_command needs
+        type: string
+        default: ""
+        required: false
+      storage_state:
+        description: Optional Playwright storage state file that test_command writes, for pages behind a login
+        type: string
+        default: ""
+        required: false
+      run_axe:
+        description: Check axe_pages against WCAG 2.2 A and AA in the light and the dark theme (WEB-A11Y-001)
+        type: boolean
+        default: false
+        required: false
+      axe_pages:
+        description: Space-separated paths, for example "/ /settings"
+        type: string
+        default: ""
+        required: false
+      run_pwa:
+        description: Check the manifest, the offline start, the caches, and an update
+        type: boolean
+        default: false
+        required: false
+      pwa_api_paths:
+        description: Space-separated path prefixes whose answers must not be in a cache, or "none"
+        type: string
+        default: ""
+        required: false
+      pwa_update_command:
+        description: Command that deploys a changed build to the running stack. Required with run_pwa
+        type: string
+        default: ""
+        required: false
+      artifact_name:
+        description: Name of the uploaded report. Parallel calls need different names
+        type: string
+        default: playwright-report
+        required: false
+      timeout_minutes:
+        description: Time limit of the job
+        type: number
+        default: 30
+        required: false
+      devops_ref:
+        description: Commit or tag of this repo matching the uses pin (CI-034)
+        type: string
+        default: ""
+        required: false
+    secrets:
+      checkout_token:
+        description: Optional token when this repository is private
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: node-e2e-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    permissions:
+      contents: read
+      packages: read # the stack can use private images of the caller
+    env:
+      BASE_URL: ${{ inputs.base_url }}
+      COMPOSE_FILES: ${{ inputs.compose_files }}
+      COMPOSE_PROJECT_NAME: node-e2e
+      PLAYWRIGHT_IMAGE: ${{ inputs.playwright_image }}
+      WORKSPACE: ${{ github.workspace }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working_directory }}
+    steps:
+      - name: Check out the caller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Require devops_ref for cross-repo callers
+        env:
+          REF: ${{ inputs.devops_ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "${REPO}" != "pirlruc/nodedevops" ] && [ -z "${REF}" ]; then
+            echo "CI-034: pass devops_ref equal to the uses pin" >&2
+            exit 1
+          fi
+
+      - name: Check out nodedevops scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pirlruc/nodedevops
+          ref: ${{ inputs.devops_ref || github.sha }}
+          token: ${{ secrets.checkout_token || github.token }}
+          path: .nodedevops
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Move the scripts out of the workspace
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          mv .nodedevops/scripts "${RUNNER_TEMP}/nodedevops"
+          rm -rf .nodedevops
+          echo "GATES=${RUNNER_TEMP}/nodedevops" >>"${GITHUB_ENV}"
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working_directory }}/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install the browser checks
+        if: inputs.run_axe || inputs.run_pwa
+        run: npm ci --prefix "${GATES}/browser"
+
+      - name: Build
+        if: inputs.build_command != ''
+        env:
+          COMMAND: ${{ inputs.build_command }}
+        run: bash "${GATES}/run-command.sh" build_command
+
+      - name: Prepare
+        if: inputs.prepare_command != ''
+        env:
+          COMMAND: ${{ inputs.prepare_command }}
+        run: bash "${GATES}/run-command.sh" prepare_command
+
+      - name: Log in to the container registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin <<<"${TOKEN}"
+
+      - name: Start the stack and wait until it is healthy
+        run: |
+          set -euo pipefail
+          # docker compose in a caller command reads the same files.
+          echo "COMPOSE_FILE=$(tr -s ' ' ':' <<<"${COMPOSE_FILES}")" >>"${GITHUB_ENV}"
+          bash "${GATES}/e2e-stack.sh" up
+
+      - name: Seed
+        if: inputs.seed_command != ''
+        env:
+          COMMAND: ${{ inputs.seed_command }}
+        run: bash "${GATES}/run-command.sh" seed_command
+
+      - name: Playwright
+        id: test
+        env:
+          COMMAND: ${{ inputs.test_command }}
+          PASS_ENV: ${{ inputs.test_env }}
+        run: bash "${GATES}/in-browser-image.sh" bash "${GATES}/run-command.sh" test_command
+
+      - name: Accessibility
+        if: inputs.run_axe
+        env:
+          AXE_PAGES: ${{ inputs.axe_pages }}
+          STORAGE_STATE: ${{ inputs.storage_state }}
+          PASS_ENV: AXE_PAGES STORAGE_STATE
+        run: bash "${GATES}/in-browser-image.sh" node "${GATES}/browser/axe.mjs"
+
+      # Last, because the update changes the stack.
+      - name: Installable app
+        if: inputs.run_pwa
+        env:
+          PWA_API_PATHS: ${{ inputs.pwa_api_paths }}
+          STORAGE_STATE: ${{ inputs.storage_state }}
+          PASS_ENV: PWA_API_PATHS STORAGE_STATE
+          COMMAND: ${{ inputs.pwa_update_command }}
+        run: |
+          set -euo pipefail
+          profile=.pwa-profile
+          bash "${GATES}/in-browser-image.sh" node "${GATES}/browser/pwa.mjs" before "${profile}"
+          bash "${GATES}/run-command.sh" pwa_update_command
+          bash "${GATES}/in-browser-image.sh" node "${GATES}/browser/pwa.mjs" after "${profile}"
+
+      - name: Show the stack after a failure
+        if: failure()
+        run: bash "${GATES}/e2e-stack.sh" logs
+
+      - name: Remove the stack
+        if: always()
+        run: bash "${GATES}/e2e-stack.sh" down
+
+      - name: Upload the report
+        if: always() && steps.test.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: |
+            ${{ inputs.working_directory }}/playwright-report
+            ${{ inputs.working_directory }}/test-results
+          if-no-files-found: error
+          retention-days: 7

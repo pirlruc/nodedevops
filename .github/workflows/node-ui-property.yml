@@ -1,0 +1,197 @@
+name: Node UI property
+
+# Experimental. Bombadil explores the app of the caller and checks the
+# properties of a specification. Call it from a schedule, not from a pull request.
+on:
+  workflow_call:
+    inputs:
+      working_directory:
+        description: Directory that contains package.json. Paths below are relative to it
+        type: string
+        default: .
+        required: false
+      node_version:
+        description: Node version for the caller
+        type: string
+        default: "24"
+        required: false
+      playwright_image:
+        description: Playwright image with a digest. Its version must match @playwright/test in the lockfile
+        type: string
+        required: true
+      base_url:
+        description: Address of the app on the runner. The commands get it as BASE_URL
+        type: string
+        required: true
+      compose_files:
+        description: Space-separated compose files of the stack
+        type: string
+        required: true
+      build_command:
+        description: Optional command that runs before the stack starts
+        type: string
+        default: ""
+        required: false
+      prepare_command:
+        description: Optional command before the stack starts, for example to write generated passwords to GITHUB_ENV
+        type: string
+        default: ""
+        required: false
+      seed_command:
+        description: Optional command after the stack is healthy. docker compose finds the stack by itself
+        type: string
+        default: ""
+        required: false
+      specification:
+        description: Bombadil specification. @antithesishq/bombadil must be in the lockfile
+        type: string
+        required: true
+      time_limit:
+        description: Time of the exploration, for example 5m
+        type: string
+        default: 5m
+        required: false
+      artifact_name:
+        description: Name of the uploaded report. Parallel calls need different names
+        type: string
+        default: bombadil-trace
+        required: false
+      timeout_minutes:
+        description: Time limit of the job
+        type: number
+        default: 30
+        required: false
+      devops_ref:
+        description: Commit or tag of this repo matching the uses pin (CI-034)
+        type: string
+        default: ""
+        required: false
+    secrets:
+      checkout_token:
+        description: Optional token when this repository is private
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: node-ui-property-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}
+  cancel-in-progress: true
+
+jobs:
+  ui-property:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    permissions:
+      contents: read
+      packages: read # the stack can use private images of the caller
+    env:
+      BASE_URL: ${{ inputs.base_url }}
+      COMPOSE_FILES: ${{ inputs.compose_files }}
+      COMPOSE_PROJECT_NAME: node-ui-property
+      PLAYWRIGHT_IMAGE: ${{ inputs.playwright_image }}
+      WORKSPACE: ${{ github.workspace }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working_directory }}
+    steps:
+      - name: Check out the caller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Require devops_ref for cross-repo callers
+        env:
+          REF: ${{ inputs.devops_ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "${REPO}" != "pirlruc/nodedevops" ] && [ -z "${REF}" ]; then
+            echo "CI-034: pass devops_ref equal to the uses pin" >&2
+            exit 1
+          fi
+
+      - name: Check out nodedevops scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pirlruc/nodedevops
+          ref: ${{ inputs.devops_ref || github.sha }}
+          token: ${{ secrets.checkout_token || github.token }}
+          path: .nodedevops
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Move the scripts out of the workspace
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          mv .nodedevops/scripts "${RUNNER_TEMP}/nodedevops"
+          rm -rf .nodedevops
+          echo "GATES=${RUNNER_TEMP}/nodedevops" >>"${GITHUB_ENV}"
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working_directory }}/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        if: inputs.build_command != ''
+        env:
+          COMMAND: ${{ inputs.build_command }}
+        run: bash "${GATES}/run-command.sh" build_command
+
+      - name: Prepare
+        if: inputs.prepare_command != ''
+        env:
+          COMMAND: ${{ inputs.prepare_command }}
+        run: bash "${GATES}/run-command.sh" prepare_command
+
+      - name: Log in to the container registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin <<<"${TOKEN}"
+
+      - name: Start the stack and wait until it is healthy
+        run: |
+          set -euo pipefail
+          # docker compose in a caller command reads the same files.
+          echo "COMPOSE_FILE=$(tr -s ' ' ':' <<<"${COMPOSE_FILES}")" >>"${GITHUB_ENV}"
+          bash "${GATES}/e2e-stack.sh" up
+
+      - name: Seed
+        if: inputs.seed_command != ''
+        env:
+          COMMAND: ${{ inputs.seed_command }}
+        run: bash "${GATES}/run-command.sh" seed_command
+
+      - name: Explore
+        id: test
+        env:
+          SPEC: ${{ inputs.specification }}
+          TIME_LIMIT: ${{ inputs.time_limit }}
+          TRACE: bombadil.trace
+          PASS_ENV: SPEC TIME_LIMIT TRACE
+        run: bash "${GATES}/in-browser-image.sh" bash "${GATES}/bombadil.sh"
+
+      - name: Show the stack after a failure
+        if: failure()
+        run: bash "${GATES}/e2e-stack.sh" logs
+
+      - name: Remove the stack
+        if: always()
+        run: bash "${GATES}/e2e-stack.sh" down
+
+      - name: Upload the report
+        if: always() && steps.test.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: |
+            ${{ inputs.working_directory }}/bombadil.trace
+          if-no-files-found: error
+          retention-days: 7

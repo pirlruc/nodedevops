@@ -1,0 +1,23 @@
+services:
+  web:
+    image: node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+    command: ["node", "server.js"]
+    working_dir: /app
+    user: node
+    read_only: true
+    mem_limit: 128m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./package.json:/app/package.json:ro
+      - ./server.js:/app/server.js:ro
+      - ./public:/app/public:ro
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8099}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 1s
+      timeout: 3s
+      retries: 20

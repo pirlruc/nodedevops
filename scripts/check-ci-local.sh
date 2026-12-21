@@ -124,4 +124,18 @@ docker run --rm -v "${ROOT}:/src:ro" -v nodedevops-npm:/root/.npm \
 		bash scripts/test/mutation-faults.sh
 		bash scripts/test/pack-dist.test.sh'
 
+# CI runs these weekly, and they take three minutes. Run them for a change.
+set -- scripts/browser scripts/bombadil.sh scripts/e2e-stack.sh scripts/in-browser-image.sh \
+	scripts/test/browser-faults.sh fixtures/web
+if [ "${CHECK_BROWSER:-0}" = 1 ] || ! git diff --quiet "${BASE_REF}" -- "$@"; then
+	echo "==> browser gates (CI-035)"
+	npm ci --silent --prefix fixtures/web
+	npm ci --silent --prefix scripts/browser
+	# Docker cannot mount /tmp on every host.
+	mkdir -p "${TOOLS}/tmp"
+	TMPDIR="${TOOLS}/tmp" bash scripts/test/browser-faults.sh
+else
+	echo "==> browser gates: no change since ${BASE_REF}. CHECK_BROWSER=1 runs them"
+fi
+
 echo "Local CI parity finished."

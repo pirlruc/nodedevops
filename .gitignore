@@ -5,3 +5,5 @@ coverage/
 *.log
 .venv/
 __pycache__/
+test-results/
+playwright-report/

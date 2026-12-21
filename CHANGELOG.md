@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-21
+
+### Added
+
+- `node-e2e.yml` starts the Compose stack of the caller once, runs Playwright in a digest-pinned image, and uploads the report (NODE-TEST-004).
+- `run_axe` checks a list of pages against WCAG 2.2 A and AA in the light and the dark theme (WEB-A11Y-001).
+- `run_pwa` checks the manifest, the offline start, the caches, and an update of an installable app.
+- `node-ui-property.yml` explores an app with Bombadil and checks temporal properties. It is experimental.
+- `weekly.yml` also runs the property gate and one injected fault for each browser check.
+
 ## [1.6.0] - 2026-12-21
 
 ### Added

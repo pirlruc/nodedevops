@@ -674,7 +674,7 @@ milestones:
           - sh scripts/check-ci-local.sh
 
       - id: NDO-REQUIRED-001
-        status: open
+        status: done
         title: Block a merge on every job with one required check
         decision: >-
           In the context of the default branch rules, facing tests and CodeQL
@@ -703,7 +703,7 @@ milestones:
           verification:
           - sh scripts/check-ci-local.sh
         - id: NDO-REQUIRED-001-T2
-          status: open
+          status: done
           title: Require the check in the default-branch ruleset
           instructions:
             files:

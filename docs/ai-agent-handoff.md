@@ -25,7 +25,6 @@ It needs Docker, git, npm, and uv. `run-ops-local.sh` runs the jobs of `ci.yml` 
 
 | Item | State |
 |------|-------|
-| NDO-REQUIRED-001 | The job `required` is in `ci.yml`. Open until the ruleset requires it |
 | TypeScript 7 | Waits for typescript-eslint. The limit is in `.github/dependabot.yml` |
 
 ## Known pitfalls
@@ -50,6 +49,6 @@ Run `issues-sync.py` right after a merge that marks a task as done. The scaffold
 
 The scaffold sync rewrites `scripts/check-submodule-pins.sh`: it drops the scaffold check and keeps old values. Restore the file after a sync.
 
-A new job in `ci.yml` goes into `needs` of `required`, or `check_workflow_jobs` fails.
+The default branch requires `required / aggregate`, so every failed job blocks a merge. A new job in `ci.yml` goes into its `needs`, or `check_workflow_jobs` fails.
 
 *Last updated: 2026-12-21. Wave 11: 1.8.0, commondevops v6.28.0.*

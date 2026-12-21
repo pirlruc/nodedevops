@@ -27,6 +27,8 @@ The analog submodules are private. Dependabot clones them with the `DEPENDABOT_G
 
 `browser-faults.sh` takes three minutes. The local run starts it only when a browser file changed, or with `CHECK_BROWSER=1`. When `@playwright/test` in `fixtures/web` changes, change `playwright_image` in `ci.yml` and `weekly.yml` too.
 
+`fixtures/mutation` overrides two transitive packages of StrykerJS that have advisories. Remove the overrides when StrykerJS moves past them.
+
 `.gitignore` excludes `dist/` at every level, so no fixture directory can have that name.
 
 CodeQL reports a checkout with a `*ref*` input in a reusable workflow that no job here calls (`actions/untrusted-checkout/medium`). Give each new workflow a self-test in `ci.yml` or `weekly.yml`.
@@ -34,6 +36,8 @@ CodeQL reports a checkout with a `*ref*` input in a reusable workflow that no jo
 A caller must grant every permission that the called workflow requests (CI-028, CI-031). With one missing, the run fails at startup with no jobs.
 
 The `ci-lint` and `ci-supply-chain` images are private packages that this repository cannot pull, so CI passes the public runner image. `devops-security-orchestrator` has no image input, so `security.yml` calls its parts.
+
+Run `issues-sync.py` right after a merge that marks a task as done. The scaffold job on `main` fails while a done item is still open on GitHub.
 
 The scaffold sync rewrites `scripts/check-submodule-pins.sh`: it drops the scaffold check and keeps old values. Restore the file after a sync.
 

@@ -1,0 +1,178 @@
+name: Node dist
+
+# Build a static site and pack it into a deterministic tarball. The artifact
+# fits release_artifact of common-release-sign.
+on:
+  workflow_call:
+    inputs:
+      working_directory:
+        description: Directory that contains package.json
+        type: string
+        default: .
+        required: false
+      node_version:
+        description: Node version for the caller
+        type: string
+        default: "24"
+        required: false
+      build_command:
+        description: Command that writes dist_directory
+        type: string
+        default: npm run build
+        required: false
+      dist_directory:
+        description: Build output below working_directory
+        type: string
+        default: dist
+        required: false
+      file_name:
+        description: Name of the tarball, for example my-app-dist.tar.gz
+        type: string
+        required: true
+      artifact_name:
+        description: Name of the uploaded artifact. Parallel calls need different names
+        type: string
+        default: release-assets
+        required: false
+      check_tag_version:
+        description: Fail when the tag, with or without v, is not the version in package.json
+        type: boolean
+        default: false
+        required: false
+      verify_reproducible:
+        description: Build twice and fail when the checksums differ
+        type: boolean
+        default: false
+        required: false
+      devops_ref:
+        description: Commit or tag of this repo matching the uses pin (CI-034)
+        type: string
+        default: ""
+        required: false
+    secrets:
+      checkout_token:
+        description: Optional token when this repository is private
+        required: false
+    outputs:
+      sha256:
+        description: SHA-256 of the tarball
+        value: ${{ jobs.dist.outputs.sha256 }}
+
+permissions: {}
+
+concurrency:
+  group: node-dist-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}-${{ inputs.artifact_name }}
+  cancel-in-progress: false
+
+jobs:
+  dist:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working_directory }}
+    steps:
+      - name: Check out the caller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Require devops_ref for cross-repo callers
+        env:
+          REF: ${{ inputs.devops_ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "${REPO}" != "pirlruc/nodedevops" ] && [ -z "${REF}" ]; then
+            echo "CI-034: pass devops_ref equal to the uses pin" >&2
+            exit 1
+          fi
+
+      - name: Check out nodedevops scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pirlruc/nodedevops
+          ref: ${{ inputs.devops_ref || github.sha }}
+          token: ${{ secrets.checkout_token || github.token }}
+          path: .nodedevops
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Move the scripts out of the workspace
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          mv .nodedevops/scripts "${RUNNER_TEMP}/nodedevops"
+          rm -rf .nodedevops
+          echo "GATES=${RUNNER_TEMP}/nodedevops" >>"${GITHUB_ENV}"
+
+      - name: Check the inputs
+        env:
+          FILE_NAME: ${{ inputs.file_name }}
+          CHECK_TAG: ${{ inputs.check_tag_version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${FILE_NAME}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.tar\.gz$ ]]; then
+            echo "::error::file_name must be a plain name that ends in .tar.gz" >&2
+            exit 1
+          fi
+          if [ "${CHECK_TAG}" = "true" ]; then
+            version="$(node -p 'require("./package.json").version')"
+            if [ "${GITHUB_REF_TYPE}" != "tag" ] || [ "${GITHUB_REF_NAME#v}" != "${version}" ]; then
+              echo "::error::${GITHUB_REF_TYPE} ${GITHUB_REF_NAME} does not match the version ${version}" >&2
+              exit 1
+            fi
+          fi
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node_version }}
+          # A release does not take input from a cache that another job can write.
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and pack
+        id: pack
+        env:
+          COMMAND: ${{ inputs.build_command }}
+          DIST: ${{ inputs.dist_directory }}
+          FILE_NAME: ${{ inputs.file_name }}
+          TWICE: ${{ inputs.verify_reproducible }}
+        run: |
+          set -euo pipefail
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
+          build() {
+            rm -rf "${DIST:?}"
+            bash "${GATES}/run-command.sh" build_command
+            mkdir -p "$1"
+            bash "${GATES}/pack-dist.sh" "${DIST}" "$1/${FILE_NAME}"
+          }
+          assets="${RUNNER_TEMP}/assets"
+          build "${assets}"
+          if [ "${TWICE}" = "true" ]; then
+            build "${RUNNER_TEMP}/second"
+            if ! cmp "${assets}/${FILE_NAME}" "${RUNNER_TEMP}/second/${FILE_NAME}"; then
+              echo "::error::two builds of the same commit differ" >&2
+              exit 1
+            fi
+          fi
+          cd "${assets}"
+          sha256sum "${FILE_NAME}" >"${FILE_NAME}.sha256"
+          echo "sha256=$(cut -d' ' -f1 "${FILE_NAME}.sha256")" >>"${GITHUB_OUTPUT}"
+
+      - name: Upload the tarball and its checksum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: ${{ runner.temp }}/assets
+          if-no-files-found: error
+          retention-days: 1

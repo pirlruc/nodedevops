@@ -88,6 +88,16 @@ jobs:
       strict_tsconfigs: tsconfig.json
       run_knip: true
 
+  dist:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/node-dist.yml # zizmor: ignore[self-repository]
+    with:
+      working_directory: fixtures/site
+      file_name: fixture-dist.tar.gz
+      artifact_name: fixture-dist
+      verify_reproducible: true
+
   # Each gate must fail on an injected fault (CI-035). Token-free (CI-024).
   gate-tests:
     runs-on: ubuntu-24.04
@@ -109,4 +119,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --prefix fixtures/quality
+          npm ci --prefix fixtures/mutation
           bash scripts/test/quality-faults.sh
+          bash scripts/test/mutation-faults.sh
+          bash scripts/test/pack-dist.test.sh

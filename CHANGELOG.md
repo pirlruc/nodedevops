@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-21
+
+### Added
+
+- `node-mutation.yml` runs StrykerJS from the caller lockfile and fails under the score floor (NODE-TEST-005). A run without a scored mutant fails.
+- `node-dist.yml` builds a static site and packs it into a deterministic tarball for `common-release-sign`.
+- `weekly.yml` runs the mutation gate on the fixture of this repository.
+
 ## [1.5.0] - 2026-12-21
 
 These cases passed before and now fail in `node-quality.yml`. Check them before you move the pin:

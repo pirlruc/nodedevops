@@ -12,7 +12,7 @@ Runs on pull request and on push to `main`.
 | scaffold | `common-scaffold-verify` |
 | codeql | `common-codeql` for JavaScript, TypeScript, and Actions |
 | smoke | `node-quality.yml` on `fixtures/quality`, a small TypeScript project |
-| dist | `node-dist.yml` on `fixtures/dist`, built twice and compared |
+| dist | `node-dist.yml` on `fixtures/site`, built twice and compared |
 | gate-tests | Unit tests of the scripts, then one injected fault for each gate |
 
 ## security.yml

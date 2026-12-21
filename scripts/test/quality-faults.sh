@@ -10,6 +10,7 @@ trap 'rm -rf "${WORK}"' EXIT
 export STATEMENTS=95 BRANCHES=95 GATES
 failed=0
 
+FORMAT='npm run format'
 LINT='npm run lint'
 TYPES='npm run typecheck'
 STRICT="node ${GATES}/check-strict-tsc.mjs tsconfig.json"
@@ -34,11 +35,13 @@ expect() {
 	rm -rf "${dir}"
 }
 
+expect pass clean-format "${FORMAT}"
 expect pass clean-lint "${LINT}"
 expect pass clean-types "${TYPES}"
 expect pass clean-strict "${STRICT}"
 expect pass clean-knip "${KNIP}"
 expect pass clean-tests "${TESTS}"
+expect fail format "${FORMAT}" "echo 'export const   spaced = 1;' >>src/grade.ts"
 expect fail lint "${LINT}" "echo 'export const loose: any = 1;' >>src/grade.ts"
 expect fail types "${TYPES}" "echo 'export const wrong: number = \"1\";' >>src/grade.ts"
 expect fail strict-off "${STRICT}" "sed -i 's/\"strict\": true/\"strict\": false/' tsconfig.json"

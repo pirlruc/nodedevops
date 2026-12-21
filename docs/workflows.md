@@ -14,7 +14,7 @@ Runs on pull request and on push to `main`.
 | smoke | `node-quality.yml` on `fixtures/quality`, a small TypeScript project |
 | dist | `node-dist.yml` on `fixtures/site`, built twice and compared |
 | e2e | `node-e2e.yml` on `fixtures/web`, with axe and the PWA checks |
-| gate-tests | `scripts/test/run-all.sh`: unit tests of the scripts with a 95% floor, then one injected fault for each gate |
+| gate-tests | `scripts/test/run-all.sh`: unit tests of the scripts with a 95% floor, Prettier, ESLint with complexity 8, then one injected fault for each gate |
 | required | Passes when no other job failed. A job that was skipped counts as passed |
 
 ## security.yml
@@ -32,18 +32,19 @@ Callers pin the workflow and pass the same value as `devops_ref`. The caller own
 
 | Order | Step | Input | Fails when |
 | --- | --- | --- | --- |
-| 1 | Lint | `lint_command` | The command is empty or fails |
-| 2 | Typecheck | `typecheck_command` | The command is empty or fails |
-| 3 | Strict TypeScript | `strict_tsconfigs` | A listed tsconfig turns off `strict` or one of its parts |
-| 4 | Unused code | `run_knip` | knip reports a file, an export, or a dependency |
-| 5 | Translations | `i18n_command` | The command fails |
-| 6 | Test | `test_command` | The command is empty or fails |
-| 7 | Coverage | `coverage_report` | The report is missing, has no number, or is under a floor |
-| 8 | Build | `build_command` | The command fails |
-| 9 | Bundle budget | `bundle_budget_command` | The command fails, or `build_command` is empty |
-| 10 | Audit | none | `npm audit` finds a high or critical advisory |
+| 1 | Format | `format_command` | The command fails |
+| 2 | Lint | `lint_command` | The command is empty or fails |
+| 3 | Typecheck | `typecheck_command` | The command is empty or fails |
+| 4 | Strict TypeScript | `strict_tsconfigs` | A listed tsconfig, or a project that it references, turns off `strict` or one of its parts |
+| 5 | Unused code | `run_knip` | knip reports a file, an export, or a dependency |
+| 6 | Translations | `i18n_command` | The command fails |
+| 7 | Test | `test_command` | The command is empty or fails |
+| 8 | Coverage | `coverage_report` | The test command wrote no report, or it has no number, or it is under a floor |
+| 9 | Build | `build_command` | The command fails |
+| 10 | Bundle budget | `bundle_budget_command` | The command fails, or `build_command` is empty |
+| 11 | Audit | none | `npm audit` finds a high or critical advisory |
 
-Steps 3, 4, 5, 8, and 9 run only when their input is set. Commands run in a login Bash shell with `-e -o pipefail`, so `a | b` and `a; b` fail when `a` fails.
+Steps 1, 4, 5, 6, 9, and 10 run only when their input is set. A list input takes spaces and line breaks. The report named in `coverage_report` is deleted before the test, so an old copy cannot pass. Commands run in a login Bash shell with `-e -o pipefail`, so `a | b` and `a; b` fail when `a` fails.
 
 ### Coverage report
 
@@ -67,7 +68,7 @@ Calls for different directories or Node versions run side by side. When both are
 
 Runs StrykerJS from the lockfile of the caller. Call it from a schedule, not from a pull request. The `reporters` list of the Stryker configuration must contain `json`.
 
-The score is the share of killed and timed-out mutants. Ignored mutants and mutants that do not compile do not count. The job fails when the score is under the floor, when no mutant was scored, or when the run did not finish.
+The report is deleted before the run. The score is the share of killed and timed-out mutants. Ignored mutants and mutants that do not compile do not count. The job fails when the score is under the floor, when no mutant was scored, or when the run did not finish.
 
 The floor is `mutation_score` when it is over 0. Otherwise it is `mutation_score_min` of the pinned node profile, read with `guardrails_token`, or 70.
 
@@ -106,7 +107,7 @@ After a failure the job prints the state and the logs of the stack. The Playwrig
 
 ### Accessibility
 
-axe checks each path in `axe_pages` against WCAG 2.2 A and AA, once with a light and once with a dark color scheme. A violation names the page, the rule, and the element. An empty list, a page with an HTTP error, and a page that redirects also fail. For pages behind a login, let `test_command` write a Playwright storage state and name the file in `storage_state`. axe finds only part of the WCAG faults.
+axe checks each path in `axe_pages` against WCAG 2.2 A and AA, once with a light and once with a dark color scheme. A violation names the page, the rule, and the element. The log also lists the rules that axe cannot decide, for example a contrast over an image, for a person to review. An empty list, a page with an HTTP error, and a page that redirects also fail. For pages behind a login, let `test_command` write a Playwright storage state and name the file in `storage_state`. axe finds only part of the WCAG faults.
 
 ### Installable app
 

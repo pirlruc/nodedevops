@@ -1,0 +1,7 @@
+fixtures/
+docs/
+.github/
+*.md
+*.yml
+*.yaml
+**/package-lock.json

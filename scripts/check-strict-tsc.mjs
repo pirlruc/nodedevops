@@ -1,6 +1,10 @@
-// NODE-RUN-002: every named tsconfig compiles with strict.
+// NODE-RUN-002: every named tsconfig compiles with strict, and so does each
+// project that it references.
 // Usage: check-strict-tsc.mjs <tsconfig>...   (run in the package directory)
+// An argument can hold several files, separated by spaces or line breaks.
 import { spawnSync } from "node:child_process";
+import { existsSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { isMain } from "./is-main.mjs";
 
 const FAMILY = [
@@ -24,6 +28,12 @@ export function strictProblems(options, major) {
   ];
 }
 
+/** The file of a project reference, which can name a folder. */
+export function referenceFile(config, path) {
+  const target = resolve(dirname(config), path);
+  return existsSync(target) && statSync(target).isDirectory() ? join(target, "tsconfig.json") : target;
+}
+
 function tsc(...args) {
   const run = spawnSync("npx", ["--no-install", "tsc", ...args], { encoding: "utf8" });
   if (run.status !== 0) {
@@ -32,18 +42,24 @@ function tsc(...args) {
   return run.stdout;
 }
 
-function main(configs) {
-  if (configs.length === 0) {
+function main(args) {
+  const queue = args.flatMap((arg) => arg.split(/\s+/)).filter(Boolean);
+  if (queue.length === 0) {
     throw new Error("no tsconfig was named");
   }
   const major = Number(/(\d+)\./.exec(tsc("--version"))?.[1]);
-  for (const config of configs) {
+  const seen = new Set();
+  while (queue.length > 0) {
+    const config = queue.shift();
+    if (seen.has(resolve(config))) continue;
+    seen.add(resolve(config));
     const shown = JSON.parse(tsc("--showConfig", "-p", config));
     const problems = strictProblems(shown.compilerOptions ?? {}, major);
     if (problems.length > 0) {
       throw new Error(`${config}: ${problems.join(", ")}`);
     }
     console.log(`${config}: strict`);
+    queue.push(...(shown.references ?? []).map((reference) => referenceFile(config, reference.path)));
   }
 }
 

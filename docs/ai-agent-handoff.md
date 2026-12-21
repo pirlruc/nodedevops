@@ -6,10 +6,10 @@ Reusable Node and TypeScript quality workflow. Callers pin a commit or tag and p
 
 | Item | Value |
 |------|-------|
-| Published tag | 1.8.0. Read the commit with `git rev-list -n1 1.8.0` |
+| Published tag | 1.9.0. Read the commit with `git rev-list -n1 1.8.0` |
 | guardrails | 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`) |
 | github-scaffold | 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), archetype `infra` |
-| commondevops | v6.28.0 (`956f5016fd5c8bb80dd8bd0969c308cdd3e5b229`) |
+| commondevops | v6.29.0 (`a67a2a71f9af7da3cea06e3ed1aed2aa25925a44`) |
 
 ## Commands
 
@@ -31,6 +31,10 @@ It needs Docker, git, npm, and uv. `run-ops-local.sh` runs the jobs of `ci.yml` 
 
 The analog submodules are private. Dependabot clones them with the `DEPENDABOT_GITHUB_TOKEN` secret through the `github-private` registry (CI-056). A public caller checkout does not clone them unless it has a read token. The coverage floors come from the inputs, or from the pinned profile when the caller passes `guardrails_token`. Without both they are 95, so a caller needs no token.
 
+The scripts follow `eslint.config.mjs` and `.prettierrc.json`. `run-all.sh` takes ESLint and Prettier from `fixtures/quality`, so update them there. `docs.test.mjs` fails until the README and the examples pin the newest release of `CHANGELOG.md`: change all three in the release pull request.
+
+A list input takes spaces and line breaks. Shell code reads it with `read -r -d '' -a`, not `read -r -a`, which stops at the first line.
+
 `node-quality` moves its scripts out of the workspace, so the linters of the caller do not see them. The tests are in `scripts/test/`. A new gate needs a clean case and a fault in `quality-faults.sh`.
 
 `browser-faults.sh` takes three minutes. The local run starts it only when a browser file changed, or with `CHECK_BROWSER=1`. When `@playwright/test` in `fixtures/web` changes, change `playwright_image` in `ci.yml` and `weekly.yml` too.
@@ -51,4 +55,4 @@ The scaffold sync rewrites `scripts/check-submodule-pins.sh`: it drops the scaff
 
 The default branch requires `required / aggregate`, so every failed job blocks a merge. A new job in `ci.yml` goes into its `needs`, or `check_workflow_jobs` fails.
 
-*Last updated: 2026-12-21. Wave 11: 1.8.0, commondevops v6.28.0.*
+*Last updated: 2026-12-21. Wave 13: 1.9.0, commondevops v6.29.0.*

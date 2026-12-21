@@ -24,7 +24,7 @@ echo "==> script tests and injected faults (CI-035)"
 docker run --rm -v "${ROOT}:/src:ro" -v nodedevops-npm:/root/.npm \
 	node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f bash -c '
 		set -euo pipefail
-		cp -R /src/scripts /src/fixtures /tmp && cd /tmp
+		mkdir /tmp/w && cd /src && cp -R scripts fixtures examples eslint.config.mjs .prettierrc.json .prettierignore CHANGELOG.md README.md /tmp/w && cd /tmp/w
 		npm_config_loglevel=error bash scripts/test/run-all.sh'
 
 # CI runs these weekly, and they take three minutes. Run them for a change.

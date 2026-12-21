@@ -25,26 +25,39 @@ async function serverScripts() {
 /** The same for the page in the browser, through its service worker. */
 async function pageScripts(page) {
   const texts = await page.evaluate(() =>
-    Promise.all([...document.scripts].filter((s) => s.src).map(async (s) => [s.src, await (await fetch(s.src)).text()])),
+    Promise.all(
+      [...document.scripts].filter((s) => s.src).map(async (s) => [s.src, await (await fetch(s.src)).text()]),
+    ),
   );
   return Object.fromEntries(texts.map(([url, text]) => [url, hash(text)]));
 }
 
-async function manifest(page) {
-  const href = await page.locator('link[rel~="manifest"]').first().getAttribute("href", { timeout: 1000 }).catch(() => null);
-  if (!href) return problems.push("the page has no manifest");
+/** The manifest that the page names, with its address, or a problem. */
+async function loadManifest(page) {
+  const link = page.locator('link[rel~="manifest"]').first();
+  const href = await link.getAttribute("href", { timeout: 1000 }).catch(() => null);
+  if (!href) return { problem: "the page has no manifest" };
   const url = new URL(href, base);
   const response = await page.request.get(url.href);
   const data = await response.json().catch(() => null);
-  if (!response.ok() || !data) return problems.push(`the manifest does not load: HTTP ${response.status()}`);
-  if (!data.name) problems.push("the manifest has no name");
-  if (!data.start_url) problems.push("the manifest has no start_url");
-  if (!data.icons?.length) problems.push("the manifest has no icon");
-  for (const { src } of data.icons ?? []) {
-    const icon = await page.request.get(new URL(src, url).href);
-    const type = icon.headers()["content-type"] ?? "";
-    if (!icon.ok() || !type.startsWith("image/")) problems.push(`the icon ${src} does not load: HTTP ${icon.status()} ${type}`);
+  if (!response.ok() || !data) return { problem: `the manifest does not load: HTTP ${response.status()}` };
+  return { url, data };
+}
+
+async function checkIcon(page, src, url) {
+  const icon = await page.request.get(new URL(src, url).href);
+  const type = icon.headers()["content-type"] ?? "";
+  if (!icon.ok() || !type.startsWith("image/")) {
+    problems.push(`the icon ${src} does not load: HTTP ${icon.status()} ${type}`);
   }
+}
+
+async function manifest(page) {
+  const { problem, url, data } = await loadManifest(page);
+  if (problem) return problems.push(problem);
+  const missing = { name: data.name, start_url: data.start_url, icon: data.icons?.length };
+  for (const [field, value] of Object.entries(missing)) if (!value) problems.push(`the manifest has no ${field}`);
+  for (const { src } of data.icons ?? []) await checkIcon(page, src, url);
   return data.start_url && new URL(data.start_url, url);
 }
 
@@ -64,7 +77,8 @@ async function offline(context, start) {
   });
   const response = await page.goto(start.href).catch(() => null);
   await settle(page);
-  if (!response?.fromServiceWorker()) problems.push(`without a connection, ${start.pathname} does not come from the service worker`);
+  if (!response?.fromServiceWorker())
+    problems.push(`without a connection, ${start.pathname} does not come from the service worker`);
   else if (!(await page.locator("body").innerText()).trim()) problems.push("without a connection, the page is empty");
   for (const url of failed) problems.push(`without a connection, ${url} does not load`);
   await page.close();
@@ -77,12 +91,15 @@ async function caches(page) {
   if (prefixes.join() === "none") return;
   const urls = await page.evaluate(async () => {
     const names = await globalThis.caches.keys();
-    const lists = names.map(async (name) => (await (await globalThis.caches.open(name)).keys()).map((r) => [name, r.url]));
+    const lists = names.map(async (name) =>
+      (await (await globalThis.caches.open(name)).keys()).map((r) => [name, r.url]),
+    );
     return (await Promise.all(lists)).flat();
   });
   for (const [name, url] of urls) {
     const { pathname } = new URL(url);
-    if (prefixes.some((prefix) => pathname.startsWith(prefix))) problems.push(`the cache ${name} holds the API answer ${pathname}`);
+    if (prefixes.some((prefix) => pathname.startsWith(prefix)))
+      problems.push(`the cache ${name} holds the API answer ${pathname}`);
   }
 }
 
@@ -104,7 +121,8 @@ async function before(context) {
 
 async function after(context) {
   const now = await serverScripts();
-  if (JSON.stringify(now) === readFileSync(state, "utf8")) return problems.push("pwa_update_command did not change a script of the page");
+  if (JSON.stringify(now) === readFileSync(state, "utf8"))
+    return problems.push("pwa_update_command did not change a script of the page");
   // A waiting service worker takes over when the last page closes, so visit more than once.
   for (let visit = 1; visit <= 4; visit += 1) {
     const page = await context.newPage();
@@ -117,7 +135,9 @@ async function after(context) {
       await registration?.update().catch(() => {});
       return Boolean(registration?.waiting || registration?.installing);
     });
-    console.log(`visit ${visit}: ${fresh ? "new" : "old"} code, ${pending ? "a new service worker waits" : "no waiting service worker"}`);
+    console.log(
+      `visit ${visit}: ${fresh ? "new" : "old"} code, ${pending ? "a new service worker waits" : "no waiting service worker"}`,
+    );
     await page.waitForTimeout(1000);
     await page.close();
     if (fresh && !pending) return undefined;
@@ -127,7 +147,8 @@ async function after(context) {
 
 mkdirSync(profile, { recursive: true });
 const context = await chromium.launchPersistentContext(profile);
-if (process.env.STORAGE_STATE) await context.addCookies(JSON.parse(readFileSync(process.env.STORAGE_STATE, "utf8")).cookies);
+if (process.env.STORAGE_STATE)
+  await context.addCookies(JSON.parse(readFileSync(process.env.STORAGE_STATE, "utf8")).cookies);
 await (phase === "after" ? after : before)(context);
 await context.close();
 report(`pwa ${phase}`, problems);

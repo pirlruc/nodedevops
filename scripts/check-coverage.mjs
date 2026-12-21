@@ -6,7 +6,8 @@ import { isMain } from "./is-main.mjs";
 
 /** Percentage of hits, or null when there is nothing to measure. */
 function percent(hit, found) {
-  return found === 0 ? null : Math.floor((hit / found) * 10000) / 100;
+  // Integer division first: (57 / 100) * 10000 is 5699.999... in floating point.
+  return found === 0 ? null : Math.floor((hit * 10000) / found) / 100;
 }
 
 /** Line and branch percentages of an LCOV report. */
@@ -33,15 +34,15 @@ export function fromLcov(text) {
   };
 }
 
+/** Istanbul writes "Unknown" for a total of 0. Only branches may be absent. */
+function branchPercent(branches) {
+  return branches?.pct === "Unknown" && branches?.total === 0 ? 100 : branches?.pct;
+}
+
 /** Statement and branch percentages of an Istanbul JSON summary. */
 export function fromSummary(text) {
   const total = JSON.parse(text)?.total;
-  const branches = total?.branches;
-  return {
-    statements: total?.statements?.pct,
-    // Istanbul writes "Unknown" for a total of 0. Only branches may be absent.
-    branches: branches?.pct === "Unknown" && branches?.total === 0 ? 100 : branches?.pct,
-  };
+  return { statements: total?.statements?.pct, branches: branchPercent(total?.branches) };
 }
 
 function isPercent(value) {

@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-21
+
+### Stricter gates
+
+These cases passed before and now fail. Check them before you move the pin:
+
+- `strict_tsconfigs`, `compose_files`, or `test_env` on several lines: every line after the first was skipped. Each entry now counts (NDO-COMPLETE-001).
+- `strict_tsconfigs` follows project references. A solution file with only `references` passed without reading them (NODE-RUN-002).
+- A coverage or mutation report from before the run is deleted first. A command that writes none fails, also when the report is in the checkout (CI-035).
+
+### Added
+
+- `node-quality.yml` takes `format_command`, run before the lint (NODE-RUN-002, NDO-SELFLINT-001).
+- The accessibility check lists the results that axe cannot decide, so that a person can review them.
+
+### Fixed
+
+- An LCOV percentage could be 0.01 too low, for example 56.99 for 57 of 100 lines.
+
+### Changed
+
+- The gate scripts of this repository pass Prettier, ESLint with a complexity limit of 8, and `node --check` (NODE-CPLX-001).
+- The CI pins commondevops v6.29.0 and runs the suppression check of the pin (NDO-CMN-003).
+- The README and the examples pin 1.9.0, and a test compares them with this changelog.
+
 ## [1.8.0] - 2026-12-21
 
 ### Fixed

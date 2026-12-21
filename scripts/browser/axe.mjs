@@ -13,28 +13,39 @@ if (pages.length === 0) report("axe", ["axe_pages is empty, so no page was check
 const problems = [];
 const browser = await chromium.launch();
 
+/** The reason why the page that loaded is not the page to check, or "". */
+function wrongPage(response, at, url) {
+  if (!response?.ok()) return `HTTP ${response?.status()}`;
+  // A redirect, for example to a login page, checks another page than the caller named.
+  return at === url.pathname ? "" : `the browser ended at ${at}`;
+}
+
+async function audit(page, where) {
+  for (const frame of page.frames()) await frame.evaluate(source);
+  const result = await page.evaluate(
+    (tags) => globalThis.axe.run(document, { runOnly: { type: "tag", values: tags } }),
+    TAGS,
+  );
+  if (result.passes.length === 0) problems.push(`${where}: no rule applied, the page is empty`);
+  for (const { id, help, nodes } of result.violations) {
+    for (const { target } of nodes) problems.push(`${where}: ${id} at ${target.join(" ")}: ${help}`);
+  }
+  // axe cannot decide these, for example a contrast over an image. A person has to look.
+  for (const { id, nodes } of result.incomplete) console.log(`${where}: review ${id} on ${nodes.length} elements`);
+  console.log(
+    `${where}: ${result.passes.length} rules pass, ${result.violations.length} fail, ${result.incomplete.length} need a review`,
+  );
+}
+
 async function check(context, path, theme) {
   const page = await context.newPage();
   const where = `${path} (${theme})`;
   const url = new URL(path, baseUrl());
   const response = await page.goto(url.href);
   await settle(page);
-  const at = new URL(page.url()).pathname;
-  if (!response?.ok()) problems.push(`${where}: HTTP ${response?.status()}`);
-  // A redirect, for example to a login page, checks another page than the caller named.
-  else if (at !== url.pathname) problems.push(`${where}: the browser ended at ${at}`);
-  else {
-    for (const frame of page.frames()) await frame.evaluate(source);
-    const result = await page.evaluate(
-      (tags) => globalThis.axe.run(document, { runOnly: { type: "tag", values: tags } }),
-      TAGS,
-    );
-    if (result.passes.length === 0) problems.push(`${where}: no rule applied, the page is empty`);
-    for (const { id, help, nodes } of result.violations) {
-      for (const { target } of nodes) problems.push(`${where}: ${id} at ${target.join(" ")}: ${help}`);
-    }
-    console.log(`${where}: ${result.passes.length} rules pass, ${result.violations.length} fail`);
-  }
+  const wrong = wrongPage(response, new URL(page.url()).pathname, url);
+  if (wrong) problems.push(`${where}: ${wrong}`);
+  else await audit(page, where);
   await page.close();
 }
 

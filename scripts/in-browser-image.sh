@@ -7,7 +7,7 @@
 #   PLAYWRIGHT_IMAGE  image with a digest
 #   WORKSPACE         directory to mount at the same path
 #   GATES             directory of these scripts
-#   PASS_ENV          space-separated names of variables for the command
+#   PASS_ENV          names of variables for the command, separated by spaces or line breaks
 set -euo pipefail
 
 if [[ ! "${PLAYWRIGHT_IMAGE:-}" =~ @sha256:[0-9a-f]{64}$ ]]; then
@@ -15,7 +15,7 @@ if [[ ! "${PLAYWRIGHT_IMAGE:-}" =~ @sha256:[0-9a-f]{64}$ ]]; then
 	exit 2
 fi
 args=()
-read -r -a names <<<"${PASS_ENV:-}"
+read -r -d '' -a names <<<"${PASS_ENV:-}" || true
 for name in COMMAND "${names[@]}"; do
 	args+=(--env "${name}")
 done

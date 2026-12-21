@@ -12,9 +12,9 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/nodedevops/.github/workflows/node-e2e.yml@1.7.0
+    uses: pirlruc/nodedevops/.github/workflows/node-e2e.yml@1.9.0
     with:
-      devops_ref: 1.7.0
+      devops_ref: 1.9.0
       # Use the version of @playwright/test in your lockfile.
       playwright_image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
       base_url: http://127.0.0.1:8080

@@ -285,7 +285,7 @@ milestones:
               - CI-008
 
       - id: NDO-COV-001
-        status: open
+        status: done
         title: Read coverage floors from the consumer node profile
         decision: >-
           In the context of a Node quality job, facing callers that repeat
@@ -310,7 +310,7 @@ milestones:
           - CI-008
         tasks:
           - id: NDO-COV-001-T1
-            status: open
+            status: done
             title: Read the coverage floors from the profile
             instructions:
               files:
@@ -361,7 +361,7 @@ milestones:
           - CI-035
 
       - id: NDO-GATE-001
-        status: open
+        status: done
         title: "Fail the node-quality gates that pass without a check"
         decision: >-
           In the context of the shared Node gate, facing a coverage check and empty commands that pass without a result, we decided to fail on every missing or non-numeric result, to achieve a green run that means the check ran, accepting that a caller with a broken report turns red after an upgrade.
@@ -393,13 +393,13 @@ milestones:
             verification:
               - "sh scripts/check-ci-local.sh"
           - id: NDO-GATE-001-T2
-            status: open
+            status: done
             title: "Fail on missing results and empty commands, and test it"
             instructions:
               files:
                 - .github/workflows/node-quality.yml
                 - scripts/check-coverage.mjs
-                - fixtures/smoke/
+                - fixtures/quality/
             verification:
               - "sh scripts/check-ci-local.sh"
 
@@ -460,7 +460,7 @@ milestones:
               - "sh scripts/check-ci-local.sh"
 
       - id: NDO-I18N-001
-        status: open
+        status: done
         title: "Add reusable i18n audit and bundle-budget gate inputs"
         decision: >-
           In the context of frontend repositories, facing duplicated steps for localization completeness and bundle size, we decided on the optional inputs i18n_command and bundle_budget_command, to achieve the same enforcement in every web app, accepting minor growth of the workflow surface.
@@ -476,7 +476,7 @@ milestones:
           - CI-008
         tasks:
           - id: NDO-I18N-001-T1
-            status: open
+            status: done
             title: "Add the two inputs"
             instructions:
               files:

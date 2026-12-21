@@ -1,0 +1,38 @@
+// Print one threshold: the workflow input, else the pinned profile of the
+// caller, else the org default.
+// Usage: read-floor.mjs <key> <input> <profile path or ""> <default>
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+
+/** Resolve a threshold. An input of 0 means "not set". */
+export function resolveFloor(key, input, profile, fallback) {
+  const set = Number(input || 0);
+  if (!Number.isFinite(set) || set < 0 || set > 100) {
+    throw new Error(`${key}: "${input}" is not a percentage`);
+  }
+  if (set > 0) {
+    return { value: set, source: "input" };
+  }
+  if (profile === null) {
+    return { value: Number(fallback), source: "org default" };
+  }
+  const match = new RegExp(`^${key}:\\s*(\\d+(?:\\.\\d+)?)\\s*(?:#.*)?$`, "m").exec(profile);
+  const value = Number(match?.[1]);
+  if (!(value > 0 && value <= 100)) {
+    throw new Error(`${key} is not in the pinned profile`);
+  }
+  return { value, source: "pinned profile" };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const [key, input, path, fallback] = process.argv.slice(2);
+  try {
+    const profile = path ? readFileSync(path, "utf8") : null;
+    const { value, source } = resolveFloor(key, input, profile, fallback);
+    console.error(`${key}: ${value} (${source})`);
+    console.log(value);
+  } catch (error) {
+    console.error(`::error::${error.message}`);
+    process.exitCode = 1;
+  }
+}

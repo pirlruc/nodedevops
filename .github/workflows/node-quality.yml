@@ -14,7 +14,7 @@ on:
         default: "24"
         required: false
       test_command:
-        description: Command that writes coverage/coverage-summary.json
+        description: Command that runs the tests and writes coverage_report
         type: string
         default: npm test -- --coverage --coverage.reporter=json-summary
         required: false
@@ -33,15 +33,40 @@ on:
         type: string
         default: ""
         required: false
+      coverage_report:
+        description: Report that the test command writes. A path that ends in .info is read as LCOV
+        type: string
+        default: coverage/coverage-summary.json
+        required: false
       statement_coverage:
-        description: Minimum statement coverage (NODE-TEST-002 default)
+        description: Minimum statement coverage. 0 reads the pinned node profile of the caller, or uses 95 without guardrails_token (NODE-TEST-002)
         type: number
-        default: 95
+        default: 0
         required: false
       branch_coverage:
-        description: Minimum branch coverage (NODE-TEST-002 default)
+        description: Minimum branch coverage. 0 works as in statement_coverage
         type: number
-        default: 95
+        default: 0
+        required: false
+      strict_tsconfigs:
+        description: Space-separated tsconfig files that must compile with strict (NODE-RUN-002). Empty skips the check
+        type: string
+        default: ""
+        required: false
+      run_knip:
+        description: Fail on unused files, exports, and dependencies. knip must be in the lockfile (NODE-QUAL-003)
+        type: boolean
+        default: false
+        required: false
+      i18n_command:
+        description: Optional check of the translations, run after knip
+        type: string
+        default: ""
+        required: false
+      bundle_budget_command:
+        description: Optional check of the bundle size, run after build_command. Needs build_command
+        type: string
+        default: ""
         required: false
       devops_ref:
         description: Commit or tag of this repo matching the uses pin (CI-034)
@@ -51,6 +76,9 @@ on:
     secrets:
       checkout_token:
         description: Optional token when this repository is private
+        required: false
+      guardrails_token:
+        description: Optional token that reads the private guardrails repository at the docs/guardrails pin
         required: false
 
 permissions: {}
@@ -65,8 +93,11 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+      HAS_GUARDRAILS_TOKEN: ${{ secrets.guardrails_token != '' }}
     defaults:
       run:
+        shell: bash
         working-directory: ${{ inputs.working_directory }}
     steps:
       - name: Check out the caller
@@ -85,8 +116,65 @@ jobs:
             exit 1
           fi
 
+      # Outside the workspace, so the caller's linters do not see the scripts.
+      - name: Check out nodedevops scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pirlruc/nodedevops
+          ref: ${{ inputs.devops_ref || github.sha }}
+          token: ${{ secrets.checkout_token || github.token }}
+          path: .nodedevops
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Move the scripts out of the workspace
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          mv .nodedevops/scripts "${RUNNER_TEMP}/nodedevops"
+          rm -rf .nodedevops
+          echo "GATES=${RUNNER_TEMP}/nodedevops" >>"${GITHUB_ENV}"
+
+      - name: Find the guardrails pin
+        id: pin
+        if: env.HAS_GUARDRAILS_TOKEN == 'true'
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD:docs/guardrails)"
+          echo "sha=${sha}" >>"${GITHUB_OUTPUT}"
+
+      - name: Check out the pinned node profile
+        if: env.HAS_GUARDRAILS_TOKEN == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pirlruc/guardrails
+          ref: ${{ steps.pin.outputs.sha }}
+          token: ${{ secrets.guardrails_token }}
+          path: .guardrails-pin
+          persist-credentials: false
+          sparse-checkout: node
+
+      - name: Resolve the coverage floors
+        working-directory: ${{ github.workspace }}
+        env:
+          STATEMENTS_INPUT: ${{ inputs.statement_coverage }}
+          BRANCHES_INPUT: ${{ inputs.branch_coverage }}
+        run: |
+          set -euo pipefail
+          profile=""
+          if [ "${HAS_GUARDRAILS_TOKEN}" = "true" ]; then
+            profile="${RUNNER_TEMP}/node.profile.yml"
+            mv .guardrails-pin/node/profile.thresholds.yml "${profile}"
+            rm -rf .guardrails-pin
+          fi
+          statements="$(node "${GATES}/read-floor.mjs" statement_coverage "${STATEMENTS_INPUT}" "${profile}" 95)"
+          branches="$(node "${GATES}/read-floor.mjs" branch_coverage "${BRANCHES_INPUT}" "${profile}" 95)"
+          echo "STATEMENTS=${statements}" >>"${GITHUB_ENV}"
+          echo "BRANCHES=${branches}" >>"${GITHUB_ENV}"
+
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node_version }}
           cache: npm
@@ -97,39 +185,61 @@ jobs:
 
       - name: Lint
         env:
-          LINT: ${{ inputs.lint_command }}
-        run: bash -lc "${LINT}"
+          COMMAND: ${{ inputs.lint_command }}
+        run: bash "${GATES}/run-command.sh" lint_command
 
       - name: Typecheck
         env:
-          TYPECHECK: ${{ inputs.typecheck_command }}
-        run: bash -lc "${TYPECHECK}"
+          COMMAND: ${{ inputs.typecheck_command }}
+        run: bash "${GATES}/run-command.sh" typecheck_command
+
+      - name: Strict TypeScript
+        if: inputs.strict_tsconfigs != ''
+        env:
+          CONFIGS: ${{ inputs.strict_tsconfigs }}
+        run: |
+          set -euo pipefail
+          read -r -a configs <<<"${CONFIGS}"
+          node "${GATES}/check-strict-tsc.mjs" "${configs[@]}"
+
+      - name: Unused code
+        if: inputs.run_knip
+        run: npx --no-install knip
+
+      - name: Translations
+        if: inputs.i18n_command != ''
+        env:
+          COMMAND: ${{ inputs.i18n_command }}
+        run: bash "${GATES}/run-command.sh" i18n_command
 
       - name: Test
         env:
-          TEST: ${{ inputs.test_command }}
-        run: bash -lc "${TEST}"
-
-      - name: Check out nodedevops scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: pirlruc/nodedevops
-          ref: ${{ inputs.devops_ref || github.sha }}
-          token: ${{ secrets.checkout_token || github.token }}
-          path: .nodedevops
-          persist-credentials: false
+          COMMAND: ${{ inputs.test_command }}
+        run: bash "${GATES}/run-command.sh" test_command
 
       - name: Enforce coverage floors
         env:
-          STATEMENTS: ${{ inputs.statement_coverage }}
-          BRANCHES: ${{ inputs.branch_coverage }}
-        run: node "${GITHUB_WORKSPACE}/.nodedevops/scripts/check-coverage.mjs"
+          REPORT: ${{ inputs.coverage_report }}
+        run: node "${GATES}/check-coverage.mjs" "${REPORT}"
 
       - name: Build
-        if: ${{ inputs.build_command != '' }}
+        if: inputs.build_command != ''
+        env:
+          COMMAND: ${{ inputs.build_command }}
+        run: bash "${GATES}/run-command.sh" build_command
+
+      - name: Bundle budget
+        if: inputs.bundle_budget_command != ''
         env:
           BUILD: ${{ inputs.build_command }}
-        run: bash -lc "${BUILD}"
+          COMMAND: ${{ inputs.bundle_budget_command }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BUILD}" ]; then
+            echo "::error::bundle_budget_command needs build_command" >&2
+            exit 1
+          fi
+          bash "${GATES}/run-command.sh" bundle_budget_command
 
       - name: Audit dependencies
         run: npm audit --audit-level=high

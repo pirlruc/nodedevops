@@ -710,3 +710,146 @@ milestones:
             - docs/ai-agent-handoff.md
           verification:
           - A draft pull request with a failing job cannot merge
+      - id: NDO-COMPLETE-001
+        status: done
+        title: Check every entry that a caller names
+        decision: >-
+          In the context of gates that take a list or a report
+          from the caller, facing entries that are skipped while
+          the job passes, we decided to read each list whole,
+          follow project references, and delete an old report
+          before the run, to achieve a green job that checked
+          everything, accepting that a caller can see a first
+          failure.
+        overview:
+          problem: >-
+            A list on several lines loses every line after the
+            first. A tsconfig with only project references
+            passes the strict check, and the referenced files
+            are not read. A committed coverage or mutation
+            report is accepted when the command writes none.
+          goal: >-
+            Each named entry is checked, and each report comes
+            from the current run.
+        acceptance_criteria:
+        - A list input accepts spaces and line breaks
+        - The strict check follows project references
+        - A report from before the run does not count
+        - A coverage percentage is not rounded down twice
+        guardrail_refs:
+        - CI-035
+        - NODE-RUN-002
+        - NODE-TEST-002
+        - NODE-TEST-005
+        tasks:
+        - id: NDO-COMPLETE-001-T1
+          status: done
+          title: Read each list whole
+          instructions:
+            files:
+            - scripts/e2e-stack.sh
+            - scripts/in-browser-image.sh
+            - .github/workflows/node-quality.yml
+          verification:
+          - sh scripts/check-ci-local.sh
+        - id: NDO-COMPLETE-001-T2
+          status: done
+          title: Follow project references
+          instructions:
+            files:
+            - scripts/check-strict-tsc.mjs
+          verification:
+          - sh scripts/check-ci-local.sh
+        - id: NDO-COMPLETE-001-T3
+          status: done
+          title: Delete old reports and correct the rounding
+          instructions:
+            files:
+            - .github/workflows/node-quality.yml
+            - .github/workflows/node-mutation.yml
+            - scripts/check-coverage.mjs
+          verification:
+          - sh scripts/check-ci-local.sh
+      - id: NDO-SELFLINT-001
+        status: done
+        title: Lint and format the gate scripts and offer a format gate
+        decision: >-
+          In the context of the rule that asks for a formatter, a
+          linter, and a complexity limit, facing gate scripts that
+          have none of them, we decided to check the scripts with
+          the tools of the quality fixture and to add an optional
+          format command, to achieve the same rules here as for
+          callers, accepting a reformatted code base.
+        overview:
+          problem: >-
+            No job lints or formats the scripts of this
+            repository. Four functions are over the complexity
+            limit of 8. node-quality has no input for a
+            formatter.
+          goal: >-
+            The scripts meet the rules that they enforce, and a
+            caller can name its format check.
+        acceptance_criteria:
+        - ESLint with complexity 8 and a format check run on every script
+        - node-quality takes format_command
+        - The axe check shows the results that a person has to review
+        guardrail_refs:
+        - NODE-RUN-002
+        - NODE-CPLX-001
+        tasks:
+        - id: NDO-SELFLINT-001-T1
+          status: done
+          title: Add the checks and split the functions
+          instructions:
+            files:
+            - eslint.config.mjs
+            - scripts/test/run-all.sh
+            - scripts/browser/pwa.mjs
+          verification:
+          - sh scripts/check-ci-local.sh
+          - CHECK_BROWSER=1 sh scripts/check-ci-local.sh
+        - id: NDO-SELFLINT-001-T2
+          status: done
+          title: Add format_command
+          instructions:
+            files:
+            - .github/workflows/node-quality.yml
+            - fixtures/quality/package.json
+          verification:
+          - sh scripts/check-ci-local.sh
+      - id: NDO-CMN-003
+        status: done
+        title: Run the suppression check from the pinned commit
+        decision: >-
+          In the context of a gate that reads its script from the
+          pull request, facing a change that can edit its own
+          check, we decided to move to commondevops v6.29.0 and
+          run the pinned script, to achieve a check that the pull
+          request cannot change, accepting a second checkout.
+        overview:
+          problem: >-
+            A pull request can change the script that judges its
+            suppressions. The examples name an old release of
+            this repository.
+          goal: >-
+            The checker comes from the pin, and the documents
+            name the current release.
+        acceptance_criteria:
+        - Every commondevops pin is v6.29.0
+        - The suppression job uses pinned_script
+        - A test compares the pins in the documents with the changelog
+        guardrail_refs:
+        - CI-034
+        - CI-035
+        - CI-067
+        tasks:
+        - id: NDO-CMN-003-T1
+          status: done
+          title: Move the pin and test the documented pins
+          instructions:
+            files:
+            - .github/workflows/ci.yml
+            - examples/call-node-quality.yml
+            - scripts/test/docs.test.mjs
+          verification:
+          - sh scripts/check-ci-local.sh

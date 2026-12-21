@@ -57,3 +57,7 @@ test("an LCOV report without lines fails, and one without branches passes", () =
   assert.equal(run("SF:a.ts\nend_of_record\n", lcov), 1);
   assert.equal(run("SF:a.ts\nDA:1,1\nend_of_record\n", lcov), 0);
 });
+test("LCOV percentages are not rounded down twice", () => {
+  const rows = `SF:a.ts\n${Array.from({ length: 100 }, (_, i) => `DA:${i + 1},${i < 57 ? 1 : 0}`).join("\n")}\nend_of_record\n`;
+  assert.equal(run(rows, { ...lcov, statements: "57", branches: "0" }), 0);
+});

@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { strictProblems } from "../check-strict-tsc.mjs";
+import { referenceFile, strictProblems } from "../check-strict-tsc.mjs";
 import { resolveFloor } from "../read-floor.mjs";
 
 const runner = fileURLToPath(new URL("../run-command.sh", import.meta.url));
-const run = (command) =>
-  spawnSync("bash", [runner, "lint_command"], { env: { ...process.env, COMMAND: command } }).status;
+const run = (command, env = {}) =>
+  spawnSync("bash", [runner, "lint_command"], { env: { ...process.env, COMMAND: command, ...env } }).status;
 
 test("a caller command passes or fails as a whole", () => {
   assert.equal(run("true && true"), 0);
@@ -15,6 +18,21 @@ test("a caller command passes or fails as a whole", () => {
   for (const command of ["", "  \n ", "false", "false; true", "false | cat", "false\ntrue"]) {
     assert.notEqual(run(command), 0, JSON.stringify(command));
   }
+});
+
+test("a report from before the command does not count", () => {
+  const report = join(mkdtempSync(join(tmpdir(), "report-")), "lcov.info");
+  writeFileSync(report, "old");
+  assert.equal(run("true", { FRESH_REPORT: report }), 0);
+  assert.equal(existsSync(report), false);
+  assert.equal(run(`echo new >${report}`, { FRESH_REPORT: report }), 0);
+  assert.equal(readFileSync(report, "utf8"), "new\n");
+});
+
+test("a reference to a folder names its tsconfig.json", () => {
+  const folder = mkdtempSync(join(tmpdir(), "ref-"));
+  assert.equal(referenceFile(join(folder, "tsconfig.json"), "."), join(folder, "tsconfig.json"));
+  assert.equal(referenceFile(join(folder, "a.json"), "./b.json"), join(folder, "b.json"));
 });
 
 const profile = "statement_coverage: 90   # NODE-TEST-002\nbranch_coverage: 85\nempty:\n";

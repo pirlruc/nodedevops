@@ -24,7 +24,7 @@ on:
         type: string
         required: true
       compose_files:
-        description: Space-separated compose files of the stack
+        description: Compose files of the stack, separated by spaces or line breaks
         type: string
         required: true
       build_command:
@@ -160,7 +160,7 @@ jobs:
         run: |
           set -euo pipefail
           # docker compose in a caller command reads the same files.
-          echo "COMPOSE_FILE=$(tr -s ' ' ':' <<<"${COMPOSE_FILES}")" >>"${GITHUB_ENV}"
+          echo "COMPOSE_FILE=$(bash "${GATES}/e2e-stack.sh" compose-file)" >>"${GITHUB_ENV}"
           bash "${GATES}/e2e-stack.sh" up
 
       - name: Seed

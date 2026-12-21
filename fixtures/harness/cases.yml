@@ -21,7 +21,7 @@ files:
 cases:
   node-quality:
     github_only: [pass, fail]
-    pass: &quality {working_directory: quality, typecheck_command: npm run typecheck, lint_command: npm run lint, test_command: "npm run test:coverage", coverage_report: coverage/lcov.info, strict_tsconfigs: tsconfig.json, run_knip: true, concurrency_suffix: ./quality}
+    pass: &quality {working_directory: quality, typecheck_command: npm run typecheck, format_command: npm run format, lint_command: npm run lint, test_command: "npm run test:coverage", coverage_report: coverage/lcov.info, strict_tsconfigs: tsconfig.json, run_knip: true, concurrency_suffix: ./quality}
     fail: {<<: *quality, working_directory: low/quality, concurrency_suffix: fail}
   node-mutation:
     github_only: [pass, fail]

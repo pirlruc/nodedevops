@@ -10,7 +10,7 @@
     "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include=\"src/*.ts\" --test-coverage-exclude=\"src/*.test.ts\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"src/*.test.ts\""
   },
   "devDependencies": {
-    "@types/node": "24.10.1",
+    "@types/node": "24.19.5",
     "eslint": "10.17.0",
     "knip": "6.56.0",
     "typescript": "6.0.3",

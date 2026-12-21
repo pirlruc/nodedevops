@@ -1,0 +1,6 @@
+{
+  "testRunner": "command",
+  "commandRunner": { "command": "npm test" },
+  "mutate": ["src/clamp.js"],
+  "reporters": ["clear-text", "json"]
+}

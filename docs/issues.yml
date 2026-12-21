@@ -209,7 +209,7 @@ milestones:
               - CI-044
 
       - id: NDO-MUT-001
-        status: open
+        status: done
         title: Read the Stryker floor from the consumer node profile
         decision: >-
           In the context of a scheduled mutation run, facing a score that
@@ -235,12 +235,11 @@ milestones:
           - CI-008
         tasks:
           - id: NDO-MUT-001-T1
-            status: open
+            status: done
             title: Read mutation_score_min from the consumer profile
             instructions:
               files:
-                - .github/workflows/node-quality.yml
-                - docs/guardrails/node/profile.thresholds.yml
+                - .github/workflows/node-mutation.yml
                 - CHANGELOG.md
             verification:
               - sh scripts/check-ci-local.sh
@@ -433,7 +432,7 @@ milestones:
               - "sh scripts/check-ci-local.sh"
 
       - id: NDO-DIST-001
-        status: open
+        status: done
         title: "Add reusable deterministic SPA dist tarball packaging workflow"
         decision: >-
           In the context of static web SPA releases, facing duplicated tarball creation, deterministic flags, and checksum scripting across repositories, we decided on a reusable workflow that packages dist/ deterministically, to achieve reproducible release artifacts that common-release-sign accepts, accepting one more reusable workflow to maintain.
@@ -451,7 +450,7 @@ milestones:
           - CI-018
         tasks:
           - id: NDO-DIST-001-T1
-            status: open
+            status: done
             title: "Add node-dist.yml"
             instructions:
               files:

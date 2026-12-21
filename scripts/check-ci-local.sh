@@ -119,6 +119,9 @@ docker run --rm -v "${ROOT}:/src:ro" -v nodedevops-npm:/root/.npm \
 		cp -R /src/scripts /src/fixtures /tmp && cd /tmp
 		node --test scripts/test/*.test.mjs
 		npm ci --silent --prefix fixtures/quality
-		bash scripts/test/quality-faults.sh'
+		npm ci --silent --prefix fixtures/mutation
+		bash scripts/test/quality-faults.sh
+		bash scripts/test/mutation-faults.sh
+		bash scripts/test/pack-dist.test.sh'
 
 echo "Local CI parity finished."

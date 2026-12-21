@@ -1,0 +1,23 @@
+name: weekly
+
+# Self-tests of the scheduled gates. Too slow for every pull request.
+on:
+  schedule:
+    - cron: "7 7 * * 5"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: weekly-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/node-mutation.yml # zizmor: ignore[self-repository]
+    with:
+      working_directory: fixtures/mutation
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}

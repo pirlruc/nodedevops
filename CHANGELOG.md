@@ -7,20 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-21
+
+These cases passed before and now fail in `node-quality.yml`. Check them before you move the pin:
+
+- a coverage report without a number, for example the `Unknown` that Istanbul writes when no file was measured
+- a coverage floor that is not a number
+- an empty lint, typecheck, or test command
+- a command such as `a | b` or `a; b` in which `a` fails
+
+### Added
+
+- `coverage_report` names the report. A path that ends in `.info` is read as LCOV.
+- The secret `guardrails_token` reads the coverage floors from the node profile that the caller pins.
+- `strict_tsconfigs` fails when a tsconfig turns off `strict` (NODE-RUN-002).
+- `run_knip` fails on unused files, exports, and dependencies (NODE-QUAL-003).
+- `i18n_command` and `bundle_budget_command` run the checks of the caller.
+- CI injects one fault for each gate and requires a failure.
+
 ### Changed
 
+- `statement_coverage` and `branch_coverage` default to 0, which means the pinned profile or 95. The result is the same as before without `guardrails_token`.
 - Self-CI and the weekly security run pin commondevops v6.23.0. CI also checks suppressions, the issue manifest, workflow policy, and CodeQL.
 - `docs/guardrails` and `.github/scaffold` are 1.23.0.
 - `scripts/check-ci-local.sh` runs every local check and fails when a tool is missing. `scripts/check-ci-docker.sh` is gone (CI-008).
 - Dependabot also updates the fixtures.
+- `actions/setup-node` is v7.2.0.
 
 ### Fixed
 
 - Two calls in one workflow no longer cancel each other when they work on different directories (CI-058).
-
-### Added
-
-- `docs/issues.yml` proposes an axe accessibility check (NDO-A11Y-001). No workflow changes.
 
 ## [1.4.0] - 2026-12-15
 

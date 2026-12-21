@@ -59,7 +59,7 @@ echo "==> submodule pins (SC-DEP-004)"
 sh scripts/check-submodule-pins.sh
 
 run_tool actionlint -color=false .github/workflows/*.yml
-run_tool shellcheck scripts/*.sh
+run_tool shellcheck -x scripts/*.sh scripts/test/*.sh
 
 # shfmt is not in the image. CI installs it with the same script.
 SHFMT_HOME="${TOOLS}/home"
@@ -67,10 +67,15 @@ if [ ! -x "${SHFMT_HOME}/.local/bin/shfmt" ]; then
 	HOME="${SHFMT_HOME}" PATH=/usr/bin:/bin INSTALL_ONLY=shfmt bash "${TOOLS}/scripts/install-common-tools.sh"
 fi
 echo "==> shfmt"
-"${SHFMT_HOME}/.local/bin/shfmt" --diff scripts/*.sh
+"${SHFMT_HOME}/.local/bin/shfmt" --diff scripts/*.sh scripts/test/*.sh
 
 run_tool zizmor --min-severity=low -c .github/config/zizmor.yml .github/workflows
 run_tool gitleaks detect --no-git --source . --redact
+
+echo "==> semgrep"
+uv venv -q --python 3.13 --allow-existing "${TOOLS}/sast"
+uv pip install -q --python "${TOOLS}/sast/bin/python" --no-deps --require-hashes -r "${TOOLS}/scripts/requirements.txt"
+PATH="${TOOLS}/sast/bin:${PATH}" semgrep scan --metrics=off --config p/default --error --quiet .
 
 uv venv -q --python 3.13 --allow-existing .venv
 uv pip install -q --python .venv/bin/python --require-hashes -r "${TOOLS}/scripts/scaffold-requirements.txt"
@@ -106,5 +111,14 @@ echo "==> issues manifest and guardrail packs"
 
 echo "==> agent instructions"
 .venv/bin/python .github/scaffold/scripts/render-agent-instructions.py --check --budget
+
+echo "==> script tests and injected faults (CI-035)"
+docker run --rm -v "${ROOT}:/src:ro" -v nodedevops-npm:/root/.npm \
+	node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f bash -c '
+		set -euo pipefail
+		cp -R /src/scripts /src/fixtures /tmp && cd /tmp
+		node --test scripts/test/*.test.mjs
+		npm ci --silent --prefix fixtures/quality
+		bash scripts/test/quality-faults.sh'
 
 echo "Local CI parity finished."

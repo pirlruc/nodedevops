@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -40,4 +40,20 @@ test("an unfinished run, a broken report, and a bad floor fail", () => {
   const env = { ...process.env, MUTATION_SCORE: "70" };
   assert.equal(spawnSync(process.execPath, [SCRIPT, path], { env }).status, 1);
   assert.equal(spawnSync(process.execPath, [SCRIPT, `${path}.none`], { env }).status, 1);
+});
+
+test("the score is in the job summary", () => {
+  const summary = `${path}.md`;
+  writeFileSync(path, JSON.stringify({ files: { "a.js": { mutants: [{ status: "Killed" }] } } }));
+  const env = { ...process.env, MUTATION_SCORE: "70", GITHUB_STEP_SUMMARY: summary };
+  assert.equal(spawnSync(process.execPath, [SCRIPT, path], { env }).status, 0);
+  assert.match(readFileSync(summary, "utf8"), /mutation score 100\.00/);
+});
+
+test("a report without files and a floor that is not set fail", () => {
+  writeFileSync(path, "{}");
+  const env = { ...process.env, MUTATION_SCORE: "70" };
+  assert.match(spawnSync(process.execPath, [SCRIPT, path], { env, encoding: "utf8" }).stderr, /no mutant was scored/);
+  delete env.MUTATION_SCORE;
+  assert.match(spawnSync(process.execPath, [SCRIPT, path], { env, encoding: "utf8" }).stderr, /not a percentage/);
 });

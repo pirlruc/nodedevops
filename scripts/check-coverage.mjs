@@ -2,7 +2,7 @@
 // Reads the Istanbul JSON summary, or an LCOV report when the path ends in
 // .info. A result or a floor that is not a number fails (CI-035).
 import { existsSync, readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { isMain } from "./is-main.mjs";
 
 /** Percentage of hits, or null when there is nothing to measure. */
 function percent(hit, found) {
@@ -88,7 +88,7 @@ function main(path) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (isMain(import.meta.url)) {
   try {
     main(process.argv[2] ?? "coverage/coverage-summary.json");
   } catch (error) {

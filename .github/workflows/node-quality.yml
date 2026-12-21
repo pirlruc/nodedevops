@@ -68,6 +68,11 @@ on:
         type: string
         default: ""
         required: false
+      concurrency_suffix:
+        description: Distinguishes parallel calls for one directory and Node version in one run (CI-058)
+        type: string
+        default: ""
+        required: false
       devops_ref:
         description: Commit or tag of this repo matching the uses pin (CI-034)
         type: string
@@ -84,7 +89,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: node-quality-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}
+  group: node-quality-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}-${{ inputs.node_version }}-${{ inputs.concurrency_suffix }}
   cancel-in-progress: true
 
 jobs:
@@ -135,25 +140,12 @@ jobs:
           rm -rf .nodedevops
           echo "GATES=${RUNNER_TEMP}/nodedevops" >>"${GITHUB_ENV}"
 
-      - name: Find the guardrails pin
-        id: pin
-        if: env.HAS_GUARDRAILS_TOKEN == 'true'
-        working-directory: ${{ github.workspace }}
-        run: |
-          set -euo pipefail
-          sha="$(git rev-parse HEAD:docs/guardrails)"
-          echo "sha=${sha}" >>"${GITHUB_OUTPUT}"
-
       - name: Check out the pinned node profile
         if: env.HAS_GUARDRAILS_TOKEN == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: pirlruc/commondevops/.github/actions/checkout-guardrails@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
         with:
-          repository: pirlruc/guardrails
-          ref: ${{ steps.pin.outputs.sha }}
           token: ${{ secrets.guardrails_token }}
-          path: .guardrails-pin
-          persist-credentials: false
-          sparse-checkout: node
+          sparse_checkout: node/profile.thresholds.yml
 
       - name: Resolve the coverage floors
         working-directory: ${{ github.workspace }}
@@ -165,8 +157,10 @@ jobs:
           profile=""
           if [ "${HAS_GUARDRAILS_TOKEN}" = "true" ]; then
             profile="${RUNNER_TEMP}/node.profile.yml"
-            mv .guardrails-pin/node/profile.thresholds.yml "${profile}"
-            rm -rf .guardrails-pin
+            mv docs/guardrails/node/profile.thresholds.yml "${profile}"
+            # The linters of the caller see an empty submodule folder, as without the token.
+            rm -rf docs/guardrails
+            mkdir docs/guardrails
           fi
           statements="$(node "${GATES}/read-floor.mjs" statement_coverage "${STATEMENTS_INPUT}" "${profile}" 95)"
           branches="$(node "${GATES}/read-floor.mjs" branch_coverage "${BRANCHES_INPUT}" "${profile}" 95)"

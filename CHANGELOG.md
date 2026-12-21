@@ -7,9 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-21
+
+### Fixed
+
+- `node-quality.yml`: the coverage and the strict TypeScript check ended with success and checked nothing when the path of the script had a symbolic link, for example on a self-hosted runner. A caller with this setup can see a first failure (NDO-LINKMAIN-001).
+- Calls for one directory no longer cancel each other when the Node version or the artifact name differs (NDO-CONC-001).
+
+### Added
+
+- `node-quality.yml` and `node-mutation.yml` take `concurrency_suffix`.
+
 ### Changed
 
-- The CI of this repository uses the default `ci-lint` and `ci-supply-chain` images, and `security.yml` calls `devops-security-orchestrator`. The reusable workflows do not change.
+- `node-quality.yml` and `node-mutation.yml` read the pinned profile with the shared `checkout-guardrails` action.
+- The scripts of this repository keep 95% coverage, the CI has one job `required` over all others, and `fixtures/harness/cases.yml` has the calls for the caller harness of commondevops.
+- The CI calls commondevops v6.28.0 with the default images, and `security.yml` calls `devops-security-orchestrator`.
+- The quality fixture uses eslint 10.17.0, knip 6.56.0, and typescript-eslint 8.75.0. Dependabot holds TypeScript below 6.1 and the Node types at 24 (NDO-DEPS-001).
 
 ## [1.7.0] - 2026-12-21
 

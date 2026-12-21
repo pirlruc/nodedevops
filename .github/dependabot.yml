@@ -21,6 +21,13 @@ updates:
     directories: ["/fixtures/*", "/scripts/browser"]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    ignore:
+      # typescript-eslint 8 supports TypeScript below 6.1. Remove the limit when it moves.
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+      # The types follow the Node version of the workflows, which is 24.
+      - dependency-name: "@types/node"
+        versions: [">=25.0.0"]
     cooldown:
       default-days: 7
   - package-ecosystem: gitsubmodule

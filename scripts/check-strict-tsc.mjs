@@ -1,7 +1,7 @@
 // NODE-RUN-002: every named tsconfig compiles with strict.
 // Usage: check-strict-tsc.mjs <tsconfig>...   (run in the package directory)
 import { spawnSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
+import { isMain } from "./is-main.mjs";
 
 const FAMILY = [
   "noImplicitAny",
@@ -47,7 +47,7 @@ function main(configs) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (isMain(import.meta.url)) {
   try {
     main(process.argv.slice(2));
   } catch (error) {

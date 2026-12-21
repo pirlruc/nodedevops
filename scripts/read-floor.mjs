@@ -2,7 +2,7 @@
 // caller, else the org default.
 // Usage: read-floor.mjs <key> <input> <profile path or ""> <default>
 import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { isMain } from "./is-main.mjs";
 
 /** Resolve a threshold. An input of 0 means "not set". */
 export function resolveFloor(key, input, profile, fallback) {
@@ -25,7 +25,7 @@ export function resolveFloor(key, input, profile, fallback) {
   return { value, source: "pinned profile" };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (isMain(import.meta.url)) {
   const [key, input, path, fallback] = process.argv.slice(2);
   try {
     const profile = path ? readFileSync(path, "utf8") : null;

@@ -12,3 +12,6 @@ npm ci --prefix fixtures/mutation
 bash scripts/test/quality-faults.sh
 bash scripts/test/mutation-faults.sh
 bash scripts/test/pack-dist.test.sh
+
+echo "injected fault: proves that a failed job blocks a merge" >&2
+exit 1

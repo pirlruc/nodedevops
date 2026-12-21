@@ -21,3 +21,38 @@ jobs:
       working_directory: fixtures/mutation
     secrets:
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  ui-property:
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/node-ui-property.yml # zizmor: ignore[self-repository]
+    with:
+      working_directory: fixtures/web
+      # Keep the version equal to @playwright/test in fixtures/web.
+      playwright_image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      base_url: http://127.0.0.1:8099
+      compose_files: compose.yaml
+      specification: counter.bombadil.js
+      time_limit: 2m
+
+  # Each browser gate must fail on an injected fault (CI-035).
+  browser-faults:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Injected faults
+        run: |
+          set -euo pipefail
+          npm ci --prefix fixtures/web
+          npm ci --prefix scripts/browser
+          bash scripts/test/browser-faults.sh

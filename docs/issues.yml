@@ -30,7 +30,7 @@ milestones:
               - actionlint .github/workflows/node-quality.yml
 
       - id: NDO-LTL-001
-        status: open
+        status: done
         title: Evaluate a web UI temporal-property gate
         decision: >-
           In the context of a web UI, facing a flow that unit tests do not
@@ -43,23 +43,24 @@ milestones:
             that spans several steps.
           goal: >-
             A scheduled evaluation of a Bombadil web-UI property gate, with
-            the property and the result recorded.             NODE-TEST-006 is fast-check on web UI state. This epic stays
+            the property and the result recorded. NODE-TEST-006 is fast-check on web UI state. This epic stays
             the scheduled Bombadil evaluation and does not replace that rule.
         acceptance_criteria:
           - The evaluation is scheduled
           - The result is recorded before anyone requires the gate
         tasks:
           - id: NDO-LTL-001-T1
-            status: open
+            status: done
             title: Design the scheduled evaluation
             instructions:
               files:
-                - .github/workflows/
+                - .github/workflows/node-ui-property.yml
+                - docs/workflows.md
             verification:
               - The design names a scheduled run
 
       - id: NDO-TOOLS-001
-        status: open
+        status: done
         title: Add strict tsc, knip, Playwright, and Stryker
         decision: >-
           In the context of a Node caller, facing tools the guardrails now
@@ -85,11 +86,13 @@ milestones:
           - NODE-TEST-006
         tasks:
           - id: NDO-TOOLS-001-T1
-            status: open
+            status: done
             title: Add the jobs
             instructions:
               files:
                 - .github/workflows/node-quality.yml
+                - .github/workflows/node-e2e.yml
+                - .github/workflows/node-mutation.yml
             verification:
               - actionlint .github/workflows/node-quality.yml
 
@@ -247,7 +250,7 @@ milestones:
               - NODE-TEST-002
 
       - id: NDO-E2E-001
-        status: open
+        status: done
         title: Run Playwright against a caller Compose stack
         decision: >-
           In the context of a browser test, facing a workflow that only
@@ -271,11 +274,11 @@ milestones:
           - CI-008
         tasks:
           - id: NDO-E2E-001-T1
-            status: open
+            status: done
             title: Add the Compose Playwright job
             instructions:
               files:
-                - .github/workflows/node-quality.yml
+                - .github/workflows/node-e2e.yml
                 - docs/workflows.md
                 - CHANGELOG.md
             verification:
@@ -321,7 +324,7 @@ milestones:
               - NODE-TEST-002
 
       - id: NDO-A11Y-001
-        status: open
+        status: done
         title: Check web pages with axe
         decision: >-
           In the context of web interfaces, facing an accessibility rule in
@@ -347,11 +350,11 @@ milestones:
         - CI-035
         tasks:
         - id: NDO-A11Y-001-T1
-          status: open
+          status: done
           title: Add the axe option to the browser job
           instructions:
             files:
-            - .github/workflows/node-quality.yml
+            - .github/workflows/node-e2e.yml
             - docs/workflows.md
           verification:
           - sh scripts/check-ci-local.sh
@@ -403,7 +406,7 @@ milestones:
               - "sh scripts/check-ci-local.sh"
 
       - id: NDO-PWA-001
-        status: open
+        status: done
         title: "Add a check for installable web apps"
         decision: >-
           In the context of web apps with a service worker, facing faults that show only in a real browser, we decided on an optional job that checks the manifest, the offline start, updates, and the caches, to achieve one gate for all such apps, accepting a browser run of a few minutes.
@@ -423,7 +426,7 @@ milestones:
           - CI-008
         tasks:
           - id: NDO-PWA-001-T1
-            status: open
+            status: done
             title: "Add the PWA checks to the browser job"
             instructions:
               files:

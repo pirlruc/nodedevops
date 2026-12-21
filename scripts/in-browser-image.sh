@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Run a command in the Playwright image, on the host network, in the current
+# directory. The image has the browsers, and its digest pins them (CI-018).
+# Usage: in-browser-image.sh <command> [argument]...
+#
+# Env:
+#   PLAYWRIGHT_IMAGE  image with a digest
+#   WORKSPACE         directory to mount at the same path
+#   GATES             directory of these scripts
+#   PASS_ENV          space-separated names of variables for the command
+set -euo pipefail
+
+if [[ ! "${PLAYWRIGHT_IMAGE:-}" =~ @sha256:[0-9a-f]{64}$ ]]; then
+	echo "::error::playwright_image needs a digest (CI-018)" >&2
+	exit 2
+fi
+args=()
+read -r -a names <<<"${PASS_ENV:-}"
+for name in COMMAND "${names[@]}"; do
+	args+=(--env "${name}")
+done
+exec docker run --rm --init --network host --ipc host \
+	--user "$(id -u):$(id -g)" --env HOME=/tmp --env CI=true --env PLAYWRIGHT_HTML_OPEN=never \
+	--env BASE_URL "${args[@]}" \
+	--volume "${WORKSPACE}:${WORKSPACE}" --volume "${GATES}:${GATES}:ro" --workdir "${PWD}" \
+	"${PLAYWRIGHT_IMAGE}" "$@"

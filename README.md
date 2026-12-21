@@ -4,7 +4,7 @@ Reusable GitHub Actions quality gates for Node and TypeScript projects.
 
 `node-quality.yml` runs ESLint, `tsc`, the tests with coverage floors, and `npm audit`. Strict TypeScript, unused code, translations, a build, and a bundle budget are optional inputs.
 
-`node-mutation.yml` checks the StrykerJS score on a schedule. `node-dist.yml` packs a static site for a release.
+`node-e2e.yml` runs Playwright against a Compose stack, with optional accessibility and PWA checks. `node-ui-property.yml` is an experimental property test of a web UI. `node-mutation.yml` checks the StrykerJS score on a schedule. `node-dist.yml` packs a static site for a release.
 
 Pin a workflow by commit or tag and pass the same value as `devops_ref`. For `node-quality.yml`, the coverage floors default to 95% statements and 95% branches. The test command must write a JSON summary, or an LCOV file named in `coverage_report`.
 
@@ -13,9 +13,9 @@ jobs:
   node-quality:
     permissions:
       contents: read
-    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@1.6.0
+    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@1.7.0
     with:
-      devops_ref: 1.6.0
+      devops_ref: 1.7.0
       node_version: "24"
 ```
 
@@ -23,5 +23,6 @@ Callers install Node with `actions/setup-node`. This repository does not publish
 
 ## Documentation
 
-- [Workflow example](examples/call-node-quality.yml)
+- [Quality example](examples/call-node-quality.yml)
+- [Browser example](examples/call-node-e2e.yml)
 - [Workflows](docs/workflows.md)

@@ -13,6 +13,7 @@ Runs on pull request and on push to `main`.
 | codeql | `common-codeql` for JavaScript, TypeScript, and Actions |
 | smoke | `node-quality.yml` on `fixtures/quality`, a small TypeScript project |
 | dist | `node-dist.yml` on `fixtures/site`, built twice and compared |
+| e2e | `node-e2e.yml` on `fixtures/web`, with axe and the PWA checks |
 | gate-tests | Unit tests of the scripts, then one injected fault for each gate |
 
 ## security.yml
@@ -22,7 +23,7 @@ This repository publishes no image, so no image is scanned.
 
 ## weekly.yml
 
-Every Friday, `node-mutation.yml` runs on `fixtures/mutation`.
+Every Friday, `node-mutation.yml` runs on `fixtures/mutation` and `node-ui-property.yml` on `fixtures/web`. The job `browser-faults` injects one fault for each browser check and requires a failure.
 
 ## node-quality.yml
 
@@ -77,3 +78,51 @@ Runs `build_command` and packs `dist_directory` into `file_name`. Equal content 
 | `verify_reproducible` | Builds twice and fails when the results differ |
 
 The artifact also holds a `.sha256` file, and the output `sha256` has the value. A missing or empty `dist_directory` fails.
+
+## node-e2e.yml
+
+Starts the Compose stack of the caller once and runs every check against it. The caller job must grant `packages: read`.
+
+| Order | Step | Input |
+| --- | --- | --- |
+| 1 | Build | `build_command` |
+| 2 | Prepare, for example generated passwords | `prepare_command` |
+| 3 | Start the stack and wait until it is healthy | `compose_files` |
+| 4 | Seed. `docker compose` finds the stack by itself | `seed_command` |
+| 5 | Playwright | `test_command`, `test_env` |
+| 6 | Accessibility | `run_axe`, `axe_pages`, `storage_state` |
+| 7 | Installable app | `run_pwa`, `pwa_api_paths`, `pwa_update_command` |
+
+`playwright_image` needs a digest, and its version must match `@playwright/test` in the lockfile. The commands get `base_url` as `BASE_URL`. A variable reaches `test_command` only when `test_env` names it.
+
+A variable that `prepare_command` writes to `GITHUB_ENV` is visible to the later steps and in their logs. Mask a secret with `::add-mask::`, and use generated values that live only as long as the job.
+
+After a failure the job prints the state and the logs of the stack. The Playwright report is an artifact for 7 days.
+
+### Accessibility
+
+axe checks each path in `axe_pages` against WCAG 2.2 A and AA, once with a light and once with a dark color scheme. A violation names the page, the rule, and the element. An empty list, a page with an HTTP error, and a page that redirects also fail. For pages behind a login, let `test_command` write a Playwright storage state and name the file in `storage_state`. axe finds only part of the WCAG faults.
+
+### Installable app
+
+The job fails when one of these is not true:
+
+- The manifest has a name, a start address, and icons that load.
+- After one visit, the app starts without a connection.
+- No cache holds an answer from a path in `pwa_api_paths`. Use `none` for an app without an API.
+- After `pwa_update_command` deploys a changed build, the new service worker takes over and the page runs the new scripts.
+
+The app must be on `localhost`, `127.0.0.1`, or HTTPS, because browsers allow a service worker only there.
+
+## node-ui-property.yml
+
+Experimental. Bombadil explores the app for `time_limit` and checks the properties in `specification`. The stack inputs are the same as in `node-e2e.yml`. `@antithesishq/bombadil` must be in the lockfile of the caller. The trace is an artifact, and `bombadil browser test --reproduce` replays it.
+
+Result of the evaluation on 2026-12-21 with Bombadil 0.8.1, on the counter in `fixtures/web`:
+
+| Property | Clean app | With the lower limit removed |
+| --- | --- | --- |
+| The count is never below zero | Holds for 2 minutes | Violated in less than 20 seconds |
+| One step changes the count by at most one | Holds for 2 minutes | Not violated |
+
+The exploration is random, so a pass does not prove a property. The gate stays optional and scheduled. It does not replace the state model tests of NODE-TEST-006.

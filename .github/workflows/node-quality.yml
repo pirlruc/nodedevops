@@ -56,7 +56,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: node-quality-${{ github.workflow }}-${{ github.ref }}
+  group: node-quality-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}
   cancel-in-progress: true
 
 jobs:

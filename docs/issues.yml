@@ -96,14 +96,14 @@ milestones:
   - name: Wave 6
     epics:
       - id: NDO-WAVE6-001
-        status: open
-        title: Adopt Wave 6 commondevops v6.18.1 workflow gates
+        status: done
+        title: Adopt Wave 6 commondevops v6.23.0 workflow gates
         decision: >-
           In the context of nodedevops self-CI and scheduled security
           workflows, facing an outdated commondevops v6.10.0 pin that
           lacks workflow-policy and schedule-liveness enforcement, we
-          decided to pin both ops-repo-ci callers to commondevops v6.18.1
-          (ec89d06dd7e22d3908717804a2fa2fe3d029bd31) and enable
+          decided to pin every commondevops caller to v6.23.0
+          (2fe57b6a983d618da9560966d8f31cb88e3e1537) and enable
           check_schedule_liveness and check_workflow_policy on ci.yml, to
           achieve a single current CI-034 pin and automated CI-025,
           CI-058, and cron-liveness verification on every pull request,
@@ -115,10 +115,10 @@ milestones:
             at v6.10.0 (a2af891c6d05fe2790bc5ddf761252c95185ce5f), and
             ci.yml does not yet enable the check_schedule_liveness or
             check_workflow_policy gates added in
-            https://github.com/pirlruc/commondevops/releases/tag/v6.18.1.
+            https://github.com/pirlruc/commondevops/releases/tag/v6.23.0.
           goal: >-
             Pin every commondevops caller and scripts_ref in this repository
-            to v6.18.1 (ec89d06dd7e22d3908717804a2fa2fe3d029bd31) and run
+            to v6.23.0 (2fe57b6a983d618da9560966d8f31cb88e3e1537) and run
             both workflow-policy and schedule-liveness checks through
             ops-repo-ci in ci.yml.
         out_of_scope:
@@ -126,7 +126,7 @@ milestones:
           - "Reusable-workflow ref checkout hardening (node-quality.yml:112 already uses inputs.devops_ref || github.sha)"
           - "Containerdevops pins or script test hermeticity (neither containerdevops pins nor script unit tests exist in this repo)"
         acceptance_criteria:
-          - "Every pirlruc/commondevops/ uses pin and literal scripts_ref equals ec89d06dd7e22d3908717804a2fa2fe3d029bd31 (v6.18.1) (CI-034)"
+          - "Every pirlruc/commondevops/ uses pin and literal scripts_ref equals 2fe57b6a983d618da9560966d8f31cb88e3e1537 (v6.23.0) (CI-034)"
           - ".github/workflows/ci.yml enables check_schedule_liveness: true and check_workflow_policy: true on ops-repo-ci and retains actions: read at job level (CI-025, CI-029, CI-031, CI-058)"
           - "Local CI parity (sh scripts/check-ci-local.sh) and actionlint pass"
         guardrail_refs:
@@ -138,15 +138,15 @@ milestones:
           - CI-058
         tasks:
           - id: NDO-WAVE6-001-T1
-            status: open
-            title: Pin ci.yml and security.yml ops-repo-ci callers to commondevops v6.18.1
+            status: done
+            title: Pin ci.yml and security.yml ops-repo-ci callers to commondevops v6.23.0
             instructions:
               files:
                 - .github/workflows/ci.yml
                 - .github/workflows/security.yml
                 - docs/ai-agent-handoff.md
             verification:
-              - "rg -n 'pirlruc/commondevops/|scripts_ref:' .github/workflows/ matches only ec89d06dd7e22d3908717804a2fa2fe3d029bd31 (v6.18.1)"
+              - "rg -n 'pirlruc/commondevops/|scripts_ref:' .github/workflows/ matches only 2fe57b6a983d618da9560966d8f31cb88e3e1537 (v6.23.0)"
               - "actionlint .github/workflows/ci.yml .github/workflows/security.yml"
               - "sh scripts/check-ci-local.sh"
             guardrail_refs:
@@ -154,7 +154,7 @@ milestones:
               - CI-034
 
           - id: NDO-WAVE6-001-T2
-            status: open
+            status: done
             title: Enable check_schedule_liveness and check_workflow_policy on ci.yml ops-repo-ci
             instructions:
               files:
@@ -359,3 +359,127 @@ milestones:
           guardrail_refs:
           - NODE-TEST-001
           - CI-035
+
+      - id: NDO-GATE-001
+        status: open
+        title: "Fail the node-quality gates that pass without a check"
+        decision: >-
+          In the context of the shared Node gate, facing a coverage check and empty commands that pass without a result, we decided to fail on every missing or non-numeric result, to achieve a green run that means the check ran, accepting that a caller with a broken report turns red after an upgrade.
+        overview:
+          problem: >-
+            The coverage script exits 0 when a percentage is Unknown or missing and when a floor is not a number. An empty command passes, a pipe hides a failure, two calls in one workflow cancel each other, and the self-test cannot fail.
+          goal: >-
+            Each case fails, and a test in this repository shows it.
+        acceptance_criteria:
+          - "A report without a finite percentage fails"
+          - "An empty required command fails, and a failing command in a pipe fails"
+          - "Two calls with different directories do not cancel each other (CI-058)"
+          - "The self-test runs real tools on a real fixture"
+          - "Local CI fails when a tool is missing (CI-008)"
+        guardrail_refs:
+          - CI-008
+          - CI-035
+          - CI-058
+          - NODE-TEST-002
+        tasks:
+          - id: NDO-GATE-001-T1
+            status: done
+            title: "Adopt the current shared gates, a complete local CI, and unique concurrency groups"
+            instructions:
+              files:
+                - .github/workflows/ci.yml
+                - .github/workflows/security.yml
+                - scripts/check-ci-local.sh
+            verification:
+              - "sh scripts/check-ci-local.sh"
+          - id: NDO-GATE-001-T2
+            status: open
+            title: "Fail on missing results and empty commands, and test it"
+            instructions:
+              files:
+                - .github/workflows/node-quality.yml
+                - scripts/check-coverage.mjs
+                - fixtures/smoke/
+            verification:
+              - "sh scripts/check-ci-local.sh"
+
+      - id: NDO-PWA-001
+        status: open
+        title: "Add a check for installable web apps"
+        decision: >-
+          In the context of web apps with a service worker, facing faults that show only in a real browser, we decided on an optional job that checks the manifest, the offline start, updates, and the caches, to achieve one gate for all such apps, accepting a browser run of a few minutes.
+        overview:
+          problem: >-
+            An installable web app can pass every unit test and still fail in use: the manifest is invalid, the app does not start offline, an old service worker keeps old code, or a private API answer stays in a shared cache.
+          goal: >-
+            A reusable job checks the built app in a browser, against a stack that the caller starts.
+        acceptance_criteria:
+          - "The manifest has a name, a start address, and icons that load"
+          - "After one visit, the app starts without a connection"
+          - "No cache holds an answer from the API paths that the caller names"
+          - "A new build replaces the old service worker, and the page loads the new code"
+          - "The job is optional and can share the stack of the end-to-end job (NDO-E2E-001)"
+        guardrail_refs:
+          - NODE-TEST-004
+          - CI-008
+        tasks:
+          - id: NDO-PWA-001-T1
+            status: open
+            title: "Add the PWA checks to the browser job"
+            instructions:
+              files:
+                - .github/workflows/node-e2e.yml
+            verification:
+              - "sh scripts/check-ci-local.sh"
+
+      - id: NDO-DIST-001
+        status: open
+        title: "Add reusable deterministic SPA dist tarball packaging workflow"
+        decision: >-
+          In the context of static web SPA releases, facing duplicated tarball creation, deterministic flags, and checksum scripting across repositories, we decided on a reusable workflow that packages dist/ deterministically, to achieve reproducible release artifacts that common-release-sign accepts, accepting one more reusable workflow to maintain.
+        overview:
+          problem: >-
+            Repositories copy the build, tar flags, and checksum steps of a static release.
+          goal: >-
+            One call builds dist/ and uploads a tarball with its checksum, ready for signing.
+        acceptance_criteria:
+          - "Two builds of the same commit give the same SHA-256"
+          - "An empty or missing dist/ fails"
+          - "The artifact works with common-release-sign"
+        guardrail_refs:
+          - SC-PROV-001
+          - CI-018
+        tasks:
+          - id: NDO-DIST-001-T1
+            status: open
+            title: "Add node-dist.yml"
+            instructions:
+              files:
+                - .github/workflows/node-dist.yml
+            verification:
+              - "sh scripts/check-ci-local.sh"
+
+      - id: NDO-I18N-001
+        status: open
+        title: "Add reusable i18n audit and bundle-budget gate inputs"
+        decision: >-
+          In the context of frontend repositories, facing duplicated steps for localization completeness and bundle size, we decided on the optional inputs i18n_command and bundle_budget_command, to achieve the same enforcement in every web app, accepting minor growth of the workflow surface.
+        overview:
+          problem: >-
+            Frontend consumers run i18n and gzip-budget scripts outside node-quality or hide them in the lint command.
+          goal: >-
+            Two opt-in steps in node-quality, like build_command.
+        acceptance_criteria:
+          - "Both inputs default to empty and then run nothing"
+          - "The bundle budget runs after the build"
+        guardrail_refs:
+          - CI-008
+        tasks:
+          - id: NDO-I18N-001-T1
+            status: open
+            title: "Add the two inputs"
+            instructions:
+              files:
+                - .github/workflows/node-quality.yml
+            verification:
+              - "sh scripts/check-ci-local.sh"

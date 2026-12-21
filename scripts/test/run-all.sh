@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# The job gate-tests, for CI and for check-ci-local.sh (CI-008). Needs Node 24.
+# The scripts keep 95% line and branch coverage (NODE-TEST-002), and each gate
+# fails on an injected fault (CI-035).
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+node --test --experimental-test-coverage --test-coverage-include="scripts/*.mjs" \
+	--test-coverage-lines=95 --test-coverage-branches=95 scripts/test/*.test.mjs
+npm ci --prefix fixtures/quality
+npm ci --prefix fixtures/mutation
+bash scripts/test/quality-faults.sh
+bash scripts/test/mutation-faults.sh
+bash scripts/test/pack-dist.test.sh

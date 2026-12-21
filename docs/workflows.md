@@ -14,7 +14,8 @@ Runs on pull request and on push to `main`.
 | smoke | `node-quality.yml` on `fixtures/quality`, a small TypeScript project |
 | dist | `node-dist.yml` on `fixtures/site`, built twice and compared |
 | e2e | `node-e2e.yml` on `fixtures/web`, with axe and the PWA checks |
-| gate-tests | Unit tests of the scripts, then one injected fault for each gate |
+| gate-tests | `scripts/test/run-all.sh`: unit tests of the scripts with a 95% floor, then one injected fault for each gate |
+| required | Passes when no other job failed. A job that was skipped counts as passed |
 
 ## security.yml
 
@@ -57,6 +58,10 @@ The first match applies:
 3. 95 for both.
 
 `checkout_token` is optional and is used only when this repository is private.
+
+### Parallel calls
+
+Calls for different directories or Node versions run side by side. When both are equal, give each call its own `concurrency_suffix`, or the later one cancels the other. `node-mutation.yml` has the same input. `node-e2e.yml`, `node-ui-property.yml`, and `node-dist.yml` use `artifact_name`, which must differ anyway.
 
 ## node-mutation.yml
 

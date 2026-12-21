@@ -74,7 +74,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: node-ui-property-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}
+  group: node-ui-property-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}-${{ inputs.artifact_name }}
   cancel-in-progress: true
 
 jobs:

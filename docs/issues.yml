@@ -485,3 +485,228 @@ milestones:
                 - .github/workflows/node-quality.yml
             verification:
               - "sh scripts/check-ci-local.sh"
+
+      - id: NDO-LINKMAIN-001
+        status: done
+        title: Run the checks when the script path has a symbolic link
+        decision: >-
+          In the context of gate scripts that also export functions, facing a
+          path comparison that fails through a symbolic link, we decided to
+          compare real paths, to achieve a check that always runs, accepting
+          two file system calls.
+        overview:
+          problem: >-
+            check-coverage.mjs and check-strict-tsc.mjs ended with 0 and
+            checked nothing when their path had a symbolic link, for example
+            on a self-hosted runner. A report with 1% coverage passed a floor
+            of 95.
+          goal: >-
+            The result does not depend on how the path is written.
+        acceptance_criteria:
+        - Each script has a test through a symbolic link
+        guardrail_refs:
+        - CI-035
+        - NODE-TEST-002
+        tasks:
+        - id: NDO-LINKMAIN-001-T1
+          status: done
+          title: Compare real paths
+          instructions:
+            files:
+            - scripts/is-main.mjs
+            - scripts/check-coverage.mjs
+            - scripts/check-strict-tsc.mjs
+          verification:
+          - The tests fail on the old scripts
+
+      - id: NDO-CONC-001
+        status: done
+        title: Do not cancel a call that differs in its Node version or artifact
+        decision: >-
+          In the context of callers with a Node matrix, facing concurrency
+          groups that name only the directory, we decided to add the Node
+          version, the artifact name, and a suffix input, to achieve parallel
+          calls, accepting longer group names.
+        overview:
+          problem: >-
+            Two calls for one directory cancelled each other when only the
+            Node version or the artifact name differed.
+          goal: >-
+            Calls that differ run side by side.
+        acceptance_criteria:
+        - node-quality and node-mutation have concurrency_suffix and use the Node version
+        - node-e2e and node-ui-property use the artifact name
+        guardrail_refs:
+        - CI-058
+        tasks:
+        - id: NDO-CONC-001-T1
+          status: done
+          title: Extend the groups
+          instructions:
+            files:
+            - .github/workflows/node-quality.yml
+            - .github/workflows/node-mutation.yml
+            - .github/workflows/node-e2e.yml
+            - .github/workflows/node-ui-property.yml
+          verification:
+          - The caller harness runs two calls of each workflow
+
+      - id: NDO-SELFCOV-001
+        status: done
+        title: 'Hold the gate scripts at 95% coverage'
+        decision: >-
+          In the context of the scripts that enforce coverage for others,
+          facing no floor of their own, we decided to run their tests with the
+          same floor, to achieve tested gates, accepting more tests.
+        overview:
+          problem: >-
+            The scripts had 83.9% line and 83.6% branch coverage, and nothing
+            checked it.
+          goal: >-
+            Line and branch coverage stay at 95% or more.
+        acceptance_criteria:
+        - 'The job fails below 95%'
+        guardrail_refs:
+        - NODE-TEST-002
+        tasks:
+        - id: NDO-SELFCOV-001-T1
+          status: done
+          title: Add the tests and the floor
+          instructions:
+            files:
+            - scripts/test/run-all.sh
+            - scripts/test/cli.test.mjs
+          verification:
+          - sh scripts/check-ci-local.sh
+
+      - id: NDO-HARNESS-001
+        status: done
+        title: Call the reusable workflows from another repository before a tag
+        decision: >-
+          In the context of the reusable workflows here, facing self-tests
+          that run where every script exists, we decided to keep a case file
+          for the caller harness of commondevops, to achieve a failure before
+          the tag, accepting extra Actions minutes for each release.
+        overview:
+          problem: >-
+            A workflow that needs a file of this repository passes here and
+            fails for a caller.
+          goal: >-
+            Each reusable workflow has a passing and a failing call.
+        acceptance_criteria:
+        - The harness stops when a reusable workflow has no case
+        guardrail_refs:
+        - CI-034
+        - CI-035
+        - CI-057
+        tasks:
+        - id: NDO-HARNESS-001-T1
+          status: done
+          title: Add the case file
+          instructions:
+            files:
+            - fixtures/harness/cases.yml
+          verification:
+          - caller_harness.py push ends with a green verdict
+
+      - id: NDO-DEPS-001
+        status: done
+        title: Limit TypeScript and the Node types in Dependabot
+        decision: >-
+          In the context of the grouped dependency update, facing a TypeScript
+          major that typescript-eslint does not support, we decided to limit
+          TypeScript below 6.1 and the Node types to 24, to achieve updates
+          that install, accepting that a person removes the limits later.
+        overview:
+          problem: >-
+            One pull request had TypeScript 7 with the other updates. npm ci
+            failed, so none of them could merge.
+          goal: >-
+            The other updates arrive, and each limit has a reason.
+        acceptance_criteria:
+        - eslint 10.17.0, knip 6.56.0, and typescript-eslint 8.75.0 pass every gate
+        - dependabot.yml says when to remove each limit
+        guardrail_refs:
+        - CI-056
+        tasks:
+        - id: NDO-DEPS-001-T1
+          status: done
+          title: Update the fixture and add the limits
+          instructions:
+            files:
+            - .github/dependabot.yml
+            - fixtures/quality/package.json
+          verification:
+          - sh scripts/check-ci-local.sh
+
+      - id: NDO-CMN-002
+        status: done
+        title: Use the shared checkout and local runner of commondevops
+        decision: >-
+          In the context of steps that commondevops now provides, facing
+          copies in this repository, we decided to call checkout-guardrails
+          and run_ops_local.py from the pinned commit, to achieve one
+          implementation, accepting that a local run downloads that commit
+          once.
+        overview:
+          problem: >-
+            The guardrails checkout and most of check-ci-local.sh were copies
+            that can drift from CI.
+          goal: >-
+            The local run takes its steps from ci.yml.
+        acceptance_criteria:
+        - Every commondevops pin is v6.28.0
+        - A caller without guardrails_token sees no change
+        guardrail_refs:
+        - CI-008
+        - CI-034
+        tasks:
+        - id: NDO-CMN-002-T1
+          status: done
+          title: Replace the copies
+          instructions:
+            files:
+            - scripts/check-ci-local.sh
+            - scripts/run-ops-local.sh
+            - .github/workflows/node-quality.yml
+            - .github/workflows/node-mutation.yml
+          verification:
+          - sh scripts/check-ci-local.sh
+
+      - id: NDO-REQUIRED-001
+        status: open
+        title: Block a merge on every job with one required check
+        decision: >-
+          In the context of the default branch rules, facing tests and CodeQL
+          that can fail without blocking a merge, we decided to add one job
+          that needs every other job and to require it, to achieve a merge
+          only after all checks, accepting that a flaky job now blocks one.
+        overview:
+          problem: >-
+            The ruleset requires two jobs of the CI workflow. A pull request
+            with failing gate tests can be merged.
+          goal: >-
+            Every job of the CI workflow counts, also a new one.
+        acceptance_criteria:
+        - The job needs each other job directly
+        - The ruleset requires the check, and a skipped job still passes
+        guardrail_refs:
+        - CI-032
+        - CI-044
+        tasks:
+        - id: NDO-REQUIRED-001-T1
+          status: done
+          title: Add the required job
+          instructions:
+            files:
+            - .github/workflows/ci.yml
+          verification:
+          - sh scripts/check-ci-local.sh
+        - id: NDO-REQUIRED-001-T2
+          status: open
+          title: Require the check in the default-branch ruleset
+          instructions:
+            files:
+            - docs/ai-agent-handoff.md
+          verification:
+          - A draft pull request with a failing job cannot merge

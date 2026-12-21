@@ -105,7 +105,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: node-e2e-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}
+  group: node-e2e-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}-${{ inputs.artifact_name }}
   cancel-in-progress: true
 
 jobs:

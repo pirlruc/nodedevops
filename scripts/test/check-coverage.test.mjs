@@ -16,7 +16,8 @@ function run(content, { name = "coverage-summary.json", statements = "95", branc
   const env = { ...process.env, STATEMENTS: statements, BRANCHES: branches };
   return spawnSync(process.execPath, [script, path], { env, encoding: "utf8" }).status;
 }
-const summary = (statements, branches) => JSON.stringify({ total: { statements, branches } });
+const summary = (statements, branches, lines = statements) =>
+  JSON.stringify({ total: { statements, lines, branches } });
 const full = summary({ pct: 100 }, { pct: 100 });
 const lcov = { name: "lcov.info" };
 
@@ -26,6 +27,11 @@ test("a report at the floors passes", () => {
 test("a report below one floor fails", () => {
   assert.equal(run(summary({ pct: 94.99 }, { pct: 100 })), 1);
   assert.equal(run(summary({ pct: 100 }, { pct: 94.99 })), 1);
+});
+test("the line percentage of a summary meets the statement floor too (NODE-TEST-002)", () => {
+  assert.equal(run(summary({ pct: 96 }, { pct: 100 }, { pct: 90 })), 1);
+  assert.equal(run(summary({ pct: 96 }, { pct: 100 }, null)), 1);
+  assert.equal(run(summary({ pct: 96 }, { pct: 100 }, { pct: 95 })), 0);
 });
 test("a missing or non-numeric percentage fails", () => {
   assert.equal(run(summary({ pct: "Unknown" }, { pct: 100 })), 1);

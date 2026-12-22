@@ -194,4 +194,4 @@ jobs:
           path: |
             ${{ inputs.working_directory }}/bombadil.trace
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1

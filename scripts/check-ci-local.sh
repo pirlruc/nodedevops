@@ -20,6 +20,9 @@ if [ "$(grep -rhoE 'pirlruc/commondevops/[^@]+@[0-9a-f]{40}' .github/workflows |
 	exit 1
 fi
 
+echo "==> fallback floors equal the pinned profile (CI-022)"
+node scripts/test/profile-drift.mjs
+
 echo "==> script tests and injected faults (CI-035)"
 docker run --rm -v "${ROOT}:/src:ro" -v nodedevops-npm:/root/.npm \
 	node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f bash -c '
@@ -39,5 +42,5 @@ else
 	echo "==> browser gates: no change since origin/main. CHECK_BROWSER=1 runs them"
 fi
 
-# gate-tests and the gates of smoke ran above in Node 24, and e2e has the browser gates.
-sh scripts/run-ops-local.sh .github/workflows/ci.yml --skip smoke e2e gate-tests
+# gate-tests, profile, and the gates of smoke ran above, and e2e has the browser gates.
+sh scripts/run-ops-local.sh .github/workflows/ci.yml --skip smoke e2e gate-tests profile

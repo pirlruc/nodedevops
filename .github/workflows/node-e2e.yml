@@ -251,4 +251,4 @@ jobs:
             ${{ inputs.working_directory }}/playwright-report
             ${{ inputs.working_directory }}/test-results
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1

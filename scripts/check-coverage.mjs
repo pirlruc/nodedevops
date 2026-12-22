@@ -28,10 +28,8 @@ export function fromLcov(text) {
     throw new Error("the LCOV report has no line data");
   }
   // Code without a branch is fully covered. Code without a line is no report.
-  return {
-    statements: percent(lines.hit, lines.found),
-    branches: percent(branches.hit, branches.found) ?? 100,
-  };
+  const linePercent = percent(lines.hit, lines.found);
+  return { statements: linePercent, lines: linePercent, branches: percent(branches.hit, branches.found) ?? 100 };
 }
 
 /** Istanbul writes "Unknown" for a total of 0. Only branches may be absent. */
@@ -39,10 +37,10 @@ function branchPercent(branches) {
   return branches?.pct === "Unknown" && branches?.total === 0 ? 100 : branches?.pct;
 }
 
-/** Statement and branch percentages of an Istanbul JSON summary. */
+/** Statement, line, and branch percentages of an Istanbul JSON summary. */
 export function fromSummary(text) {
   const total = JSON.parse(text)?.total;
-  return { statements: total?.statements?.pct, branches: branchPercent(total?.branches) };
+  return { statements: total?.statements?.pct, lines: total?.lines?.pct, branches: branchPercent(total?.branches) };
 }
 
 function isPercent(value) {
@@ -70,17 +68,16 @@ export function failures(report, floors) {
 }
 
 function main(path) {
-  const floors = {
-    statements: floor("statements", process.env.STATEMENTS),
-    branches: floor("branches", process.env.BRANCHES),
-  };
+  // statement_coverage is the line percentage (NODE-TEST-002). A summary has both.
+  const statements = floor("statements", process.env.STATEMENTS);
+  const floors = { statements, lines: statements, branches: floor("branches", process.env.BRANCHES) };
   if (!existsSync(path)) {
     throw new Error(`no coverage report at ${path}. The test command must write it`);
   }
   const text = readFileSync(path, "utf8");
   const report = path.endsWith(".info") ? fromLcov(text) : fromSummary(text);
   console.log(
-    `statements ${report.statements} (floor ${floors.statements}), ` +
+    `statements ${report.statements}, lines ${report.lines} (floor ${floors.statements}), ` +
       `branches ${report.branches} (floor ${floors.branches})`,
   );
   const found = failures(report, floors);

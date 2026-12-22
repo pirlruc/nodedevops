@@ -53,6 +53,11 @@ on:
         type: number
         default: 0
         required: false
+      max_complexity:
+        description: Maximum cyclomatic complexity of a function, added on top of the caller's ESLint config. 0 reads max_cyclomatic_complexity of the pinned node profile, or uses 8 without guardrails_token (NODE-CPLX-001). ESLint must be in the lockfile
+        type: number
+        default: 0
+        required: false
       strict_tsconfigs:
         description: tsconfig files that must compile with strict, separated by spaces or line breaks. References are followed (NODE-RUN-002). Empty skips the check
         type: string
@@ -147,16 +152,19 @@ jobs:
 
       - name: Check out the pinned node profile
         if: env.HAS_GUARDRAILS_TOKEN == 'true'
-        uses: pirlruc/commondevops/.github/actions/checkout-guardrails@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+        uses: pirlruc/commondevops/.github/actions/checkout-guardrails@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
         with:
           token: ${{ secrets.guardrails_token }}
           sparse_checkout: node/profile.thresholds.yml
 
-      - name: Resolve the coverage floors
+      - name: Resolve the coverage floors and the complexity limit
         working-directory: ${{ github.workspace }}
         env:
           STATEMENTS_INPUT: ${{ inputs.statement_coverage }}
           BRANCHES_INPUT: ${{ inputs.branch_coverage }}
+          COMPLEXITY_INPUT: ${{ inputs.max_complexity }}
+          FORMAT: ${{ inputs.format_command }}
+          KNIP: ${{ inputs.run_knip }}
         run: |
           set -euo pipefail
           profile=""
@@ -169,8 +177,19 @@ jobs:
           fi
           statements="$(node "${GATES}/read-floor.mjs" statement_coverage "${STATEMENTS_INPUT}" "${profile}" 95)"
           branches="$(node "${GATES}/read-floor.mjs" branch_coverage "${BRANCHES_INPUT}" "${profile}" 95)"
-          echo "STATEMENTS=${statements}" >>"${GITHUB_ENV}"
-          echo "BRANCHES=${branches}" >>"${GITHUB_ENV}"
+          complexity="$(node "${GATES}/read-floor.mjs" max_cyclomatic_complexity "${COMPLEXITY_INPUT}" "${profile}" 8)"
+          {
+            echo "STATEMENTS=${statements}"
+            echo "BRANCHES=${branches}"
+            echo "MAX_COMPLEXITY=${complexity}"
+          } >>"${GITHUB_ENV}"
+          # The profile requires these gates. Name the ones the caller left off.
+          if [ -z "${FORMAT//[[:space:]]/}" ]; then
+            echo "::warning::NODE-RUN-002: format_command is empty, so no formatter runs"
+          fi
+          if [ "${KNIP}" != "true" ]; then
+            echo "::warning::NODE-QUAL-003: run_knip is false, so unused files, exports, and dependencies are not checked"
+          fi
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -192,6 +211,9 @@ jobs:
         env:
           COMMAND: ${{ inputs.lint_command }}
         run: bash "${GATES}/run-command.sh" lint_command
+
+      - name: Complexity
+        run: node "${GATES}/check-complexity.mjs" "${MAX_COMPLEXITY}"
 
       - name: Typecheck
         env:

@@ -7,9 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-22
+
+### Stricter gates
+
+These cases passed before and now fail. Check them before you move the pin:
+
+- `node-quality` fails a function with a cyclomatic complexity over `max_complexity`, which reads `max_cyclomatic_complexity` of the pinned node profile, or 8. The rule goes on top of the caller's ESLint config, so a config that raises or turns off `complexity`, and an inline `/* eslint complexity: ... */` comment, no longer pass. ESLint must be in the caller's lockfile (NODE-CPLX-001, CI-051, NDO-PROFILE-001).
+- With an Istanbul JSON summary, the line percentage must also meet `statement_coverage`. Before, only statements were checked (NODE-TEST-002).
+
+### Added
+
+- `node-quality` input `max_complexity`.
+- `node-quality` warns when `format_command` is empty or `run_knip` is false, because the node profile requires both (NODE-RUN-002, NODE-QUAL-003).
+- The `profile` job of `ci.yml` fails when a fallback floor of the workflows differs from the pinned node profile (CI-022).
+
 ### Changed
 
-- Pins commondevops v6.30.0 (CI-034). The `checkout-guardrails` action in the reusables is unchanged from v6.29.0, so callers see no difference.
+- The Playwright report of `node-e2e` and the trace of `node-ui-property` are kept for 1 day instead of 7 (CI-041, NDO-RETAIN-001).
+- Pins commondevops v6.31.0 (CI-034). The `checkout-guardrails` action in the reusables is unchanged since v6.29.0.
 
 ## [1.9.0] - 2026-12-21
 

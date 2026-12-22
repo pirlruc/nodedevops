@@ -853,3 +853,112 @@ milestones:
             - scripts/test/docs.test.mjs
           verification:
           - sh scripts/check-ci-local.sh
+      - id: NDO-PROFILE-001
+        status: done
+        title: Enforce the profile limits in node-quality itself
+        decision: >-
+          In the context of a shared Node gate, facing limits that
+          only the caller's config enforces, we decided node-quality
+          adds the complexity rule on top of the caller's ESLint
+          config, checks lines and statements, and ties its fallback
+          floors to the pinned profile by a test, to achieve a gate
+          that meets the profile for every caller, accepting that
+          callers over the limit now fail until they fix the code or
+          record a deviation.
+        overview:
+          problem: >-
+            A caller whose ESLint config allows complexity 20, or has
+            no complexity rule, passes. An Istanbul summary is checked
+            on statements only. The fallback floors are copied numbers
+            that no test compares with the profile. A gate the profile
+            requires can be off without a word.
+          goal: >-
+            node-quality fails a function over max_cyclomatic_complexity
+            whatever the caller config says, checks lines too, and warns
+            when the formatter or knip is off.
+        acceptance_criteria:
+        - A function with complexity 9 fails and 8 passes, also with a caller config that sets complexity 20
+        - A summary with lines under the floor and statements over it fails
+        - A test fails when a fallback number differs from the pinned node profile
+        - An empty format_command or run_knip false prints a warning that names the guardrail
+        guardrail_refs:
+        - NODE-CPLX-001
+        - NODE-TEST-002
+        - NODE-RUN-002
+        - NODE-QUAL-003
+        - CI-022
+        - CI-035
+        - CI-051
+        tasks:
+        - id: NDO-PROFILE-001-T1
+          status: done
+          title: Add the complexity step
+          instructions:
+            files:
+            - .github/workflows/node-quality.yml
+            - scripts/check-complexity.mjs
+            - scripts/test/quality-faults.sh
+          verification:
+          - sh scripts/check-ci-local.sh
+        - id: NDO-PROFILE-001-T2
+          status: done
+          title: Check lines, tie the fallbacks to the profile, and warn on an off gate
+          instructions:
+            files:
+            - scripts/check-coverage.mjs
+            - scripts/test/profile.test.mjs
+            - .github/workflows/node-quality.yml
+          verification:
+          - sh scripts/check-ci-local.sh
+      - id: NDO-RETAIN-001
+        status: done
+        title: Keep browser test reports for one day
+        decision: >-
+          In the context of browser test reports, facing a retention of
+          7 days, we decided the org value of 1 day, to achieve the
+          storage rule of the profile, accepting that a report older
+          than a day is gone.
+        overview:
+          problem: >-
+            node-e2e and node-ui-property keep their reports for 7 days.
+            The CI profile sets actions_artifact_retention_days to 1.
+          goal: >-
+            Both reports expire after 1 day.
+        acceptance_criteria:
+        - Every upload in this repository keeps its artifact for 1 day
+        guardrail_refs:
+        - CI-041
+        tasks:
+        - id: NDO-RETAIN-001-T1
+          status: done
+          title: Set retention-days to 1
+          instructions:
+            files:
+            - .github/workflows/node-e2e.yml
+            - .github/workflows/node-ui-property.yml
+          verification:
+          - sh scripts/check-ci-local.sh
+      - id: NDO-CMN-004
+        status: done
+        title: Move to commondevops v6.31.0 and correct the handoff
+        overview:
+          problem: >-
+            The workflows pin commondevops v6.30.0. The handoff names the
+            previous tag as the release commit and has two footers.
+          goal: >-
+            One pin at v6.31.0 and a correct handoff.
+        acceptance_criteria:
+        - Every commondevops pin is v6.31.0
+        - The handoff names the current tag once
+        guardrail_refs:
+        - CI-034
+        tasks:
+        - id: NDO-CMN-004-T1
+          status: done
+          title: Move the pin and fix the handoff
+          instructions:
+            files:
+            - .github/workflows/ci.yml
+            - docs/ai-agent-handoff.md
+          verification:
+          - sh scripts/check-ci-local.sh

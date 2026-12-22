@@ -6,10 +6,10 @@ Reusable Node and TypeScript quality workflow. Callers pin a commit or tag and p
 
 | Item | Value |
 |------|-------|
-| Published tag | 1.9.0. Read the commit with `git rev-list -n1 1.8.0` |
+| Published tag | 1.10.0. Read the commit with `git rev-list -n1 1.10.0` |
 | guardrails | 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`) |
 | github-scaffold | 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), archetype `infra` |
-| commondevops | v6.30.0 (`08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd`) |
+| commondevops | v6.31.0 (`080d079a8e18be2ee4fb617e5204cc9a5368a6e1`) |
 
 ## Commands
 
@@ -55,6 +55,8 @@ The scaffold sync rewrites `scripts/check-submodule-pins.sh`: it drops the scaff
 
 The default branch requires `required / aggregate`, so every failed job blocks a merge. A new job in `ci.yml` goes into its `needs`, or `check_workflow_jobs` fails.
 
-*Last updated: 2026-12-21. Wave 13: 1.9.0, commondevops v6.29.0.*
+`check-complexity.mjs` loads the caller's ESLint and adds `complexity` on top of its config. Its unit test uses a stand-in `eslint` package; `quality-faults.sh` runs the real one from `fixtures/quality`.
 
-*Last updated: 2026-12-22. Wave 15: commondevops v6.30.0 on `main`, no release (the `checkout-guardrails` action the reusables use is unchanged).*
+The fallback floors in the workflows (`read-floor.mjs <key> … <fallback>`) must equal the pinned node profile. `scripts/test/profile-drift.mjs` checks them in local CI and in the `profile` job. A guardrails bump that changes the profile fails there until the fallback changes too.
+
+*Last updated: 2026-12-22. Wave 18: 1.10.0, commondevops v6.31.0, complexity gate, line coverage, 1-day reports.*

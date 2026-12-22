@@ -42,7 +42,10 @@ for (const folder of [scripts, linked]) {
 
   test(`the coverage check fails under the floor ${name}`, () => {
     const report = join(work, "coverage-summary.json");
-    writeFileSync(report, JSON.stringify({ total: { statements: { pct: 1 }, branches: { pct: 1 } } }));
+    writeFileSync(
+      report,
+      JSON.stringify({ total: { statements: { pct: 1 }, lines: { pct: 1 }, branches: { pct: 1 } } }),
+    );
     const result = run(folder, "check-coverage.mjs", [report], { STATEMENTS: "95", BRANCHES: "95" });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /statements 1 is below the floor 95/);

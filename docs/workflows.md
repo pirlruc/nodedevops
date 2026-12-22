@@ -15,6 +15,7 @@ Runs on pull request and on push to `main`.
 | dist | `node-dist.yml` on `fixtures/site`, built twice and compared |
 | e2e | `node-e2e.yml` on `fixtures/web`, with axe and the PWA checks |
 | gate-tests | `scripts/test/run-all.sh`: unit tests of the scripts with a 95% floor, Prettier, ESLint with complexity 8, then one injected fault for each gate |
+| profile | `scripts/test/profile-drift.mjs`: each fallback floor of the workflows equals the pinned node profile (CI-022). Needs `GUARDRAILS_READ_TOKEN`, so Dependabot pull requests skip it |
 | required | Passes when no other job failed. A job that was skipped counts as passed |
 
 ## security.yml
@@ -34,29 +35,32 @@ Callers pin the workflow and pass the same value as `devops_ref`. The caller own
 | --- | --- | --- | --- |
 | 1 | Format | `format_command` | The command fails |
 | 2 | Lint | `lint_command` | The command is empty or fails |
-| 3 | Typecheck | `typecheck_command` | The command is empty or fails |
-| 4 | Strict TypeScript | `strict_tsconfigs` | A listed tsconfig, or a project that it references, turns off `strict` or one of its parts |
-| 5 | Unused code | `run_knip` | knip reports a file, an export, or a dependency |
-| 6 | Translations | `i18n_command` | The command fails |
-| 7 | Test | `test_command` | The command is empty or fails |
-| 8 | Coverage | `coverage_report` | The test command wrote no report, or it has no number, or it is under a floor |
-| 9 | Build | `build_command` | The command fails |
-| 10 | Bundle budget | `bundle_budget_command` | The command fails, or `build_command` is empty |
-| 11 | Audit | none | `npm audit` finds a high or critical advisory |
+| 3 | Complexity | `max_complexity` | A function is over the limit, a file does not parse, an inline `/* eslint ... complexity ... */` comment sets the rule, or ESLint is not installed |
+| 4 | Typecheck | `typecheck_command` | The command is empty or fails |
+| 5 | Strict TypeScript | `strict_tsconfigs` | A listed tsconfig, or a project that it references, turns off `strict` or one of its parts |
+| 6 | Unused code | `run_knip` | knip reports a file, an export, or a dependency |
+| 7 | Translations | `i18n_command` | The command fails |
+| 8 | Test | `test_command` | The command is empty or fails |
+| 9 | Coverage | `coverage_report` | The test command wrote no report, or it has no number, or it is under a floor |
+| 10 | Build | `build_command` | The command fails |
+| 11 | Bundle budget | `bundle_budget_command` | The command fails, or `build_command` is empty |
+| 12 | Audit | none | `npm audit` finds a high or critical advisory |
 
-Steps 1, 4, 5, 6, 9, and 10 run only when their input is set. A list input takes spaces and line breaks. The report named in `coverage_report` is deleted before the test, so an old copy cannot pass. Commands run in a login Bash shell with `-e -o pipefail`, so `a | b` and `a; b` fail when `a` fails.
+Steps 1, 5, 6, 7, 10, and 11 run only when their input is set. The job warns when `format_command` is empty or `run_knip` is false, because the node profile requires both (NODE-RUN-002, NODE-QUAL-003).
+
+The complexity step loads ESLint from the caller's lockfile with the caller's config and adds `complexity` at the limit on top (CI-051). It reports only that rule, so a config that raises or turns off the rule still fails (NODE-CPLX-001). A disable comment of ESLint still works, and the suppression check of the caller judges it (CI-067). A list input takes spaces and line breaks. The report named in `coverage_report` is deleted before the test, so an old copy cannot pass. Commands run in a login Bash shell with `-e -o pipefail`, so `a | b` and `a; b` fail when `a` fails.
 
 ### Coverage report
 
-`coverage_report` is an Istanbul JSON summary, or an LCOV file when the path ends in `.info`. LCOV has no statement counts, so the line counts stand for the statements.
+`coverage_report` is an Istanbul JSON summary, or an LCOV file when the path ends in `.info`. The `statement_coverage` floor applies to the line percentage (NODE-TEST-002). A summary has both, so statements and lines must each meet it. LCOV has no statement counts, so the line counts stand for the statements.
 
-### Coverage floors
+### Coverage floors and the complexity limit
 
 The first match applies:
 
-1. `statement_coverage` and `branch_coverage`, when they are over 0.
+1. `statement_coverage`, `branch_coverage`, and `max_complexity`, when they are over 0.
 2. The node profile at the `docs/guardrails` pin of the caller, when the caller passes the secret `guardrails_token`. The job fails when it cannot read the profile.
-3. 95 for both.
+3. The org defaults: 95 for both floors and 8 for the limit. The `profile` job of `ci.yml` fails when one of them differs from the pinned profile.
 
 `checkout_token` is optional and is used only when this repository is private.
 
@@ -103,7 +107,7 @@ Starts the Compose stack of the caller once and runs every check against it. The
 
 A variable that `prepare_command` writes to `GITHUB_ENV` is visible to the later steps and in their logs. Mask a secret with `::add-mask::`, and use generated values that live only as long as the job.
 
-After a failure the job prints the state and the logs of the stack. The Playwright report is an artifact for 7 days.
+After a failure the job prints the state and the logs of the stack. The Playwright report is an artifact for 1 day (CI-041).
 
 ### Accessibility
 
@@ -122,7 +126,7 @@ The app must be on `localhost`, `127.0.0.1`, or HTTPS, because browsers allow a 
 
 ## node-ui-property.yml
 
-Experimental. Bombadil explores the app for `time_limit` and checks the properties in `specification`. The stack inputs are the same as in `node-e2e.yml`. `@antithesishq/bombadil` must be in the lockfile of the caller. The trace is an artifact, and `bombadil browser test --reproduce` replays it.
+Experimental. Bombadil explores the app for `time_limit` and checks the properties in `specification`. The stack inputs are the same as in `node-e2e.yml`. `@antithesishq/bombadil` must be in the lockfile of the caller. The trace is an artifact for 1 day (CI-041), and `bombadil browser test --reproduce` replays it.
 
 Result of the evaluation on 2026-12-21 with Bombadil 0.8.1, on the counter in `fixtures/web`:
 

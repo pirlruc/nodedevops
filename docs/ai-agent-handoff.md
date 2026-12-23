@@ -6,10 +6,10 @@ Reusable Node and TypeScript quality workflow. Callers pin a commit or tag and p
 
 | Item | Value |
 |------|-------|
-| Published tag | 1.10.0. Read the commit with `git rev-list -n1 1.10.0` |
+| Published tag | 1.11.0. Read the commit with `git rev-list -n1 1.11.0` |
 | guardrails | 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`) |
 | github-scaffold | 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), archetype `infra` |
-| commondevops | v6.31.0 (`080d079a8e18be2ee4fb617e5204cc9a5368a6e1`) |
+| commondevops | v6.33.0 (`f7932e71ccde0323e83423dc58a2633d8d1a6341`). The seven suppression files in `scripts/` are its copies; re-vendor them with every pin move (`check_vendored_copies`) |
 
 ## Commands
 
@@ -59,4 +59,6 @@ The default branch requires `required / aggregate`, so every failed job blocks a
 
 The fallback floors in the workflows (`read-floor.mjs <key> … <fallback>`) must equal the pinned node profile. `scripts/test/profile-drift.mjs` checks them in local CI and in the `profile` job. A guardrails bump that changes the profile fails there until the fallback changes too.
 
-*Last updated: 2026-12-22. Wave 18: 1.10.0, commondevops v6.31.0, complexity gate, line coverage, 1-day reports.*
+Every reusable tests `devops_ref` in the step "Require an immutable devops_ref (CI-034)" before its checkout. `scripts/test/devops-ref-guard.test.sh` runs the step of each workflow, so a new reusable needs the same step.
+
+*Last updated: 2026-12-23. Wave 21: 1.11.0, commondevops v6.33.0, devops_ref guard, Node end-of-life watch.*

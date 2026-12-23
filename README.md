@@ -13,9 +13,9 @@ jobs:
   node-quality:
     permissions:
       contents: read
-    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@1.10.0
+    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@1.11.0
     with:
-      devops_ref: 1.10.0
+      devops_ref: 1.11.0
       node_version: "24"
 ```
 

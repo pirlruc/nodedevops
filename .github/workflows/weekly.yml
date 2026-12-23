@@ -56,3 +56,14 @@ jobs:
           npm ci --prefix fixtures/web
           npm ci --prefix scripts/browser
           bash scripts/test/browser-faults.sh
+
+  # One issue when the default node_version is within 90 days of its end of life (NDO-EOL-001).
+  eol:
+    permissions:
+      contents: read
+      issues: write
+    uses: pirlruc/commondevops/.github/workflows/common-eol-watch.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      product: nodejs
+      versions_file: .github/workflows/node-quality.yml
+      versions_pattern: 'default: "(\d+)"'

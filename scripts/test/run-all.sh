@@ -18,3 +18,4 @@ bash scripts/test/quality-faults.sh
 bash scripts/test/mutation-faults.sh
 bash scripts/test/pack-dist.test.sh
 bash scripts/test/stack.test.sh
+bash scripts/test/devops-ref-guard.test.sh

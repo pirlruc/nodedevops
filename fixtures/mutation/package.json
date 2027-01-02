@@ -7,7 +7,7 @@
     "test": "node --test"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "10.1.1"
+    "@stryker-mutator/core": "10.2.0"
   },
   "overrides": {
     "minimatch": "11.0.13",

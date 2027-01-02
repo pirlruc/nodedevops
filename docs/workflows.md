@@ -121,7 +121,7 @@ Starts the Compose stack of the caller once and runs every check against it. The
 | 6 | Accessibility | `run_axe`, `axe_pages`, `storage_state` |
 | 7 | Installable app | `run_pwa`, `pwa_api_paths`, `pwa_update_command` |
 
-`playwright_image` needs a digest and a version tag such as `:v1.66.0-noble`. The job fails when the tag is not the version of `@playwright/test` that `npm ci` installed. The commands get `base_url` as `BASE_URL`. A variable reaches `test_command` only when `test_env` names it.
+`playwright_image` needs a digest and a version tag such as `:v1.66.1-noble`. The job fails when the tag is not the version of `@playwright/test` that `npm ci` installed. The commands get `base_url` as `BASE_URL`. A variable reaches `test_command` only when `test_env` names it.
 
 A variable that `prepare_command` writes to `GITHUB_ENV` is visible to the later steps and in their logs. Mask a secret with `::add-mask::`, and use generated values that live only as long as the job.
 

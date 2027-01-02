@@ -19,11 +19,11 @@ missed() {
 	local file="$1"
 	shift
 	rm -f lcov.info
-	node --enable-source-maps --import ./register.js "$@" --test --experimental-test-coverage \
-		--test-reporter=lcov --test-reporter-destination=lcov.info "${file}" >"${WORK}/log" 2>&1 || {
+	if ! node --enable-source-maps --import ./register.js "$@" --test --experimental-test-coverage \
+		--test-reporter=lcov --test-reporter-destination=lcov.info "${file}" >"${WORK}/log" 2>&1; then
 		cat "${WORK}/log"
 		return 1
-	}
+	fi
 	awk -F'[:,]' '/^SF:/ { card = /src\/Card\.jsx$/ } card && /^DA:/ && $3 == 0 { printf "%s ", $2 }' lcov.info
 }
 

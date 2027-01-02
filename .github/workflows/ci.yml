@@ -41,9 +41,13 @@ jobs:
       check_workflow_jobs: true
       check_vendored_copies: true
       pinned_link_lint: true
+      # Ignore review dates, cooldowns and git registries (SC-DEP-001, SC-DEP-005, SC-DEP-006).
+      run_dependabot_policy: true
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+      # The doc lint and the vendored copies check read the private scaffold.
+      scaffold_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
   suppressions:
     permissions:

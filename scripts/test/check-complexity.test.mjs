@@ -72,7 +72,10 @@ test("the rule goes on top of the caller config, with the given limit", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /no function over 8 in 1 files/);
   const options = JSON.parse(readFileSync(join(dir, "options.json"), "utf8"));
-  assert.deepEqual(options, { overrideConfig: { rules: { complexity: ["error", 8] } } });
+  // Not on data and style files, and without `files`, which would add files to the lint.
+  assert.deepEqual(options, {
+    overrideConfig: { ignores: ["**/*.{json,jsonc,json5,md,css,html,yml,yaml}"], rules: { complexity: ["error", 8] } },
+  });
 });
 
 test("a finding, no file, or a bad limit fails", () => {

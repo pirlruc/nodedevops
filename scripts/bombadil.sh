@@ -8,7 +8,12 @@ if [[ ! -f "${SPEC:-}" ]]; then
 	echo "::error::the specification '${SPEC:-}' does not exist" >&2
 	exit 1
 fi
-CHROME="$(find /ms-playwright -path '*/chromium-*/chrome' -type f | head -n 1)"
+browsers="${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}"
+CHROME="$(find "${browsers}" -path '*/chromium-*/chrome' -type f | head -n 1)"
+if [[ ! -x "${CHROME}" ]]; then
+	echo "::error::no Chromium in ${browsers}. playwright_image must hold the browsers" >&2
+	exit 1
+fi
 export CHROME
 args=()
 if [[ -n "${TRACE:-}" ]]; then

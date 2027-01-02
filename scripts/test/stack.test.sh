@@ -29,5 +29,9 @@ COMPOSE_FILES=$'a.yaml\nb.yaml\n' expect "a.yaml:b.yaml" bash "${GATES}/e2e-stac
 COMPOSE_FILES=$' \n ' expect "compose_files is empty" bash "${GATES}/e2e-stack.sh" up
 image="mcr.microsoft.com/playwright@sha256:$(printf '%064d' 0)"
 PLAYWRIGHT_IMAGE="${image}" PASS_ENV=$'ONE\nTWO' expect "--env ONE --env TWO" bash "${GATES}/in-browser-image.sh" true
+# Bombadil needs the Chromium of the image (NDO-BUG-06).
+: >"${WORK}/spec.js"
+PLAYWRIGHT_BROWSERS_PATH="${WORK}" SPEC="${WORK}/spec.js" BASE_URL=x TIME_LIMIT=1s \
+	expect "no Chromium in ${WORK}" bash "${GATES}/bombadil.sh"
 [[ "${failed}" -eq 0 ]] && echo "stack tests ok"
 exit "${failed}"

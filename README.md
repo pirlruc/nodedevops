@@ -6,7 +6,7 @@ Reusable GitHub Actions quality gates for Node and TypeScript projects.
 
 `node-e2e.yml` runs Playwright against a Compose stack, with optional accessibility and PWA checks. `node-ui-property.yml` is an experimental property test of a web UI. `node-mutation.yml` checks the StrykerJS score on a schedule. `node-dist.yml` packs a static site for a release.
 
-Pin a workflow by commit or tag and pass the same value as `devops_ref`. For `node-quality.yml`, the coverage floors default to 95% statements and lines and 95% branches, and no function may have a cyclomatic complexity over 8, whatever the ESLint config of the caller says. The test command must write a JSON summary, or an LCOV file named in `coverage_report`.
+Pin a workflow by commit or tag and pass the same value as `devops_ref`. Each one takes `runs_on` for the runner. A limit that is looser than the node profile needs an entry in `docs/guardrail-deviations.yml`. For `node-quality.yml`, the coverage floors default to 95% statements and lines and 95% branches, and no function may have a cyclomatic complexity over 8, whatever the ESLint config of the caller says. The test command must write a JSON summary, or an LCOV file named in `coverage_report`.
 
 ```yaml
 jobs:

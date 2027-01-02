@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Stricter gates
+
+These cases passed before and now fail. Check them before you move the pin:
+
+- A `statement_coverage`, `branch_coverage`, or `mutation_score` below the profile, or a `max_complexity` above it, fails unless `docs/guardrail-deviations.yml` has a current entry with that `key` and `repo_value` (CI-067, NDO-AUDIT22-001).
+- `node-quality` fails with an empty `format_command`, unless the record has a current `NODE-RUN-002` entry. Before, it only warned.
+- `node-mutation` fails when the timed-out mutants are more than `mutation_timeout_max_percent` of the scored ones, 10 by default (NODE-TEST-005, NDO-MUTTIMEOUT-001).
+- `node-e2e` and `node-ui-property` fail when `playwright_image` has no version tag, or another version than the installed `@playwright/test` (CI-018).
+- The stack is judged after `docker compose up`: a one-shot service that fails late, and a service with fewer containers than its replicas, now fail. A one-shot service that ends with 0 early now passes.
+- The axe check compares the path and the query, so a redirect to the same path with another query fails. A trailing slash no longer counts.
+
+### Added
+
+- `runs_on` input on each reusable, a JSON value with the default `"ubuntu-24.04"` (NDO-NJORD-001).
+- `node-mutation` inputs `mutation_timeout_max_percent` and `artifact_name`. The report is uploaded for one day, also after a failure.
+- `jsx-coverage.mjs`, which `node-quality` offers to `test_command` as `JSX_COVERAGE_HOOK`, corrects the line coverage of JSX modules under `node --test` (NODE-TEST-002, NDO-JSXCOV-001).
+
+### Fixed
+
+- The PWA check applies the `localStorage` of `storage_state`, accepts a state without cookies, and keeps its browser profile outside the checkout.
+- The axe check skips a frame that detaches, Bombadil names a missing Chromium, and the complexity rule leaves data and style files alone.
+- `max_complexity` is validated as a whole number, not as a percentage.
+- The `devops_ref` guard compares the caller with the repository of the workflow, not with an owner name.
+
+### Changed
+
+- Pins guardrails 1.25.3 and github-scaffold 1.25.4.
+- The Dependabot ignores carry a Guardrail ID and a review date, and each entry attaches the git registry (SC-DEP-003, SC-DEP-005).
+
+### Removed
+
+- The unused copies of the commondevops suppression checker in `scripts/`.
+
 ## [1.11.0] - 2026-12-23
 
 ### Stricter gates

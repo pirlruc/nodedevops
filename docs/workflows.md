@@ -1,5 +1,9 @@
 # Workflows
 
+## Runner
+
+Each reusable takes `runs_on`, a JSON value for `runs-on`, such as `'"ubuntu-24.04"'` or `'["self-hosted","linux"]'`.
+
 ## ci.yml
 
 Runs on pull request and on push to `main`.
@@ -33,7 +37,7 @@ Callers pin the workflow and pass the same value as `devops_ref`. The caller own
 
 | Order | Step | Input | Fails when |
 | --- | --- | --- | --- |
-| 1 | Format | `format_command` | The command fails |
+| 1 | Format | `format_command` | The command fails, or it is empty without a `NODE-RUN-002` deviation |
 | 2 | Lint | `lint_command` | The command is empty or fails |
 | 3 | Complexity | `max_complexity` | A function is over the limit, a file does not parse, an inline `/* eslint ... complexity ... */` comment sets the rule, or ESLint is not installed |
 | 4 | Typecheck | `typecheck_command` | The command is empty or fails |
@@ -46,7 +50,7 @@ Callers pin the workflow and pass the same value as `devops_ref`. The caller own
 | 11 | Bundle budget | `bundle_budget_command` | The command fails, or `build_command` is empty |
 | 12 | Audit | none | `npm audit` finds a high or critical advisory |
 
-Steps 1, 5, 6, 7, 10, and 11 run only when their input is set. The job warns when `format_command` is empty or `run_knip` is false, because the node profile requires both (NODE-RUN-002, NODE-QUAL-003).
+Steps 1, 5, 6, 7, 10, and 11 run only when their input is set. The node profile requires a formatter and knip (NODE-RUN-002, NODE-QUAL-003). An empty `format_command` fails unless `docs/guardrail-deviations.yml` has a current `NODE-RUN-002` entry. `run_knip: false` gives a warning.
 
 The complexity step loads ESLint from the caller's lockfile with the caller's config and adds `complexity` at the limit on top (CI-051). It reports only that rule, so a config that raises or turns off the rule still fails (NODE-CPLX-001). A disable comment of ESLint still works, and the suppression check of the caller judges it (CI-067). A list input takes spaces and line breaks. The report named in `coverage_report` is deleted before the test, so an old copy cannot pass. Commands run in a login Bash shell with `-e -o pipefail`, so `a | b` and `a; b` fail when `a` fails.
 
@@ -62,7 +66,19 @@ The first match applies:
 2. The node profile at the `docs/guardrails` pin of the caller, when the caller passes the secret `guardrails_token`. The job fails when it cannot read the profile.
 3. The org defaults: 95 for both floors and 8 for the limit. The `profile` job of `ci.yml` fails when one of them differs from the pinned profile.
 
+An input that is looser than the profile, or than the org default without a token, needs a current entry in `docs/guardrail-deviations.yml` of the caller with the same `key` and `repo_value` (CI-067). The entry follows the guardrails schema: `id`, `key`, `org_default`, `repo_value`, `why`, `epic`, `owner`, `approved_by`, and a `review` date that has not passed. Write it in block style. A stricter input needs no entry. The keys are `statement_coverage`, `branch_coverage`, `max_cyclomatic_complexity`, `mutation_score_min`, and `mutation_timeout_max_percent`.
+
 `checkout_token` is optional and is used only when this repository is private.
+
+### JSX coverage
+
+Node counts lines through source maps. A transform such as esbuild maps the `jsx-runtime` import that it adds to the first JSX element, and Node then reports the lines above as missed. After `npm ci`, `node-quality` puts a load hook at the path in `JSX_COVERAGE_HOOK`. `test_command` adds it after the transform:
+
+```bash
+node --enable-source-maps --import ./register.js ${JSX_COVERAGE_HOOK:+--import "$JSX_COVERAGE_HOOK"} --test --experimental-test-coverage
+```
+
+The hook maps only that generated import to the first line, so a line that did not run is still missed. It changes no other module. On Node 22, the transform must use `module.register`, not `module.registerHooks`. Local runs without the variable work as before; copy `scripts/jsx-coverage.mjs` to get the same numbers.
 
 ### Parallel calls
 
@@ -72,9 +88,11 @@ Calls for different directories or Node versions run side by side. When both are
 
 Runs StrykerJS from the lockfile of the caller. Call it from a schedule, not from a pull request. The `reporters` list of the Stryker configuration must contain `json`.
 
-The report is deleted before the run. The score is the share of killed and timed-out mutants. Ignored mutants and mutants that do not compile do not count. The job fails when the score is under the floor, when no mutant was scored, or when the run did not finish.
+The report is deleted before the run. The score is the share of killed and timed-out mutants. A timeout counts as detected, as in StrykerJS, because a mutant can make a loop infinite. A busy runner also times out, so the job fails when the timed-out mutants are more than `mutation_timeout_max_percent` of the scored ones, whatever the score. Lower the concurrency of Stryker, or raise `timeoutMS`. Ignored mutants and mutants that do not compile do not count. The job also fails when the score is under the floor, when no mutant was scored, or when the run did not finish. The summary counts killed, timed out, survived, and no coverage.
 
-The floor is `mutation_score` when it is over 0. Otherwise it is `mutation_score_min` of the pinned node profile, read with `guardrails_token`, or 70.
+The floor is `mutation_score` when it is over 0. Otherwise it is `mutation_score_min` of the pinned node profile, read with `guardrails_token`, or 70. The ceiling of timeouts works in the same way, with `mutation_timeout_max_percent` and 10. A profile without that key gives 10.
+
+`reports/mutation` and `mutation_report` are uploaded for 1 day, also after a failure (CI-041). The artifact name is `artifact_name`, or a name made from the directory, the Node version, and `concurrency_suffix`.
 
 ## node-dist.yml
 
@@ -97,21 +115,23 @@ Starts the Compose stack of the caller once and runs every check against it. The
 | --- | --- | --- |
 | 1 | Build | `build_command` |
 | 2 | Prepare, for example generated passwords | `prepare_command` |
-| 3 | Start the stack and wait until it is healthy | `compose_files` |
+| 3 | Start the stack and wait until it is in order | `compose_files` |
 | 4 | Seed. `docker compose` finds the stack by itself | `seed_command` |
 | 5 | Playwright | `test_command`, `test_env` |
 | 6 | Accessibility | `run_axe`, `axe_pages`, `storage_state` |
 | 7 | Installable app | `run_pwa`, `pwa_api_paths`, `pwa_update_command` |
 
-`playwright_image` needs a digest, and its version must match `@playwright/test` in the lockfile. The commands get `base_url` as `BASE_URL`. A variable reaches `test_command` only when `test_env` names it.
+`playwright_image` needs a digest and a version tag such as `:v1.66.0-noble`. The job fails when the tag is not the version of `@playwright/test` that `npm ci` installed. The commands get `base_url` as `BASE_URL`. A variable reaches `test_command` only when `test_env` names it.
 
 A variable that `prepare_command` writes to `GITHUB_ENV` is visible to the later steps and in their logs. Mask a secret with `::add-mask::`, and use generated values that live only as long as the job.
+
+A service with `restart: "no"` or a `restart_policy` condition `none`, or one that another service waits for with `service_completed_successfully`, is one-shot and must end with 0. Every other service must run, and be healthy when it has a health check. Each service needs all its replicas. A one-shot that still runs after 300 seconds is accepted and named.
 
 After a failure the job prints the state and the logs of the stack. The Playwright report is an artifact for 1 day (CI-041).
 
 ### Accessibility
 
-axe checks each path in `axe_pages` against WCAG 2.2 A and AA, once with a light and once with a dark color scheme. A violation names the page, the rule, and the element. The log also lists the rules that axe cannot decide, for example a contrast over an image, for a person to review. An empty list, a page with an HTTP error, and a page that redirects also fail. For pages behind a login, let `test_command` write a Playwright storage state and name the file in `storage_state`. axe finds only part of the WCAG faults.
+axe checks each path in `axe_pages` against WCAG 2.2 A and AA, once with a light and once with a dark color scheme. A violation names the page, the rule, and the element. The log also lists the rules that axe cannot decide, for example a contrast over an image, for a person to review. An empty list, a page with an HTTP error, and a page that redirects to another path or query also fail. For pages behind a login, let `test_command` write a Playwright storage state and name the file in `storage_state`. axe finds only part of the WCAG faults.
 
 ### Installable app
 

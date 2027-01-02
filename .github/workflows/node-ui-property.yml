@@ -156,6 +156,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Match the Playwright image to the lockfile
+        run: node "${GATES}/check-playwright-image.mjs" "${PLAYWRIGHT_IMAGE}"
+
       - name: Build
         if: inputs.build_command != ''
         env:

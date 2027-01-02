@@ -17,6 +17,7 @@ jobs:
     with:
       devops_ref: 1.11.0
       node_version: "24"
+      format_command: npx prettier --check .
 ```
 
 Callers install Node with `actions/setup-node`. This repository does not publish a CI image.

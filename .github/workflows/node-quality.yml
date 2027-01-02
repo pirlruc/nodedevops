@@ -19,7 +19,7 @@ on:
         default: npm test -- --coverage --coverage.reporter=json-summary
         required: false
       format_command:
-        description: Optional format check, for example "npx prettier --check ." (NODE-RUN-002)
+        description: Format check, for example "npx prettier --check .". Empty fails without a NODE-RUN-002 entry in docs/guardrail-deviations.yml
         type: string
         default: ""
         required: false
@@ -200,9 +200,10 @@ jobs:
             echo "BRANCHES=${branches}"
             echo "MAX_COMPLEXITY=${complexity}"
           } >>"${GITHUB_ENV}"
-          # The profile requires these gates. Name the ones the caller left off.
-          if [ -z "${FORMAT//[[:space:]]/}" ]; then
-            echo "::warning::NODE-RUN-002: format_command is empty, so no formatter runs"
+          # The profile requires these gates. A formatter is left off only by record (CI-067).
+          if [ -z "${FORMAT//[[:space:]]/}" ] && ! node "${GATES}/deviations.mjs" NODE-RUN-002 format_command; then
+            echo "::error::NODE-RUN-002: format_command is empty, so no formatter runs" >&2
+            exit 1
           fi
           if [ "${KNIP}" != "true" ]; then
             echo "::warning::NODE-QUAL-003: run_knip is false, so unused files, exports, and dependencies are not checked"

@@ -35,6 +35,7 @@ These cases passed before and now fail. Check them before you move the pin:
 
 - Pins guardrails 1.25.3 and github-scaffold 1.25.4.
 - The Dependabot ignores carry a Guardrail ID and a review date, and each entry attaches the git registry (SC-DEP-003, SC-DEP-005).
+- Dependabot updates the `node` image of the Compose fixture, held at Node 24 with the workflows (NODE-RUN-001).
 
 ### Removed
 

@@ -36,6 +36,19 @@ updates:
         versions: [">=25.0.0"]
     cooldown:
       default-days: 7
+  - package-ecosystem: docker-compose
+    directory: /fixtures/web
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
+    registries:
+      - github-private
+    ignore:
+      # The fixture runs the Node version of the workflows, which is 24 (NODE-RUN-001).
+      # Move it with @types/node. review: 2027-06-30
+      - dependency-name: node
+        versions: [">=25"]
+    cooldown:
+      default-days: 7
   - package-ecosystem: gitsubmodule
     directory: /
     patterns: ["*"]

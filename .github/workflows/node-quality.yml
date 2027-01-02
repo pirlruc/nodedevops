@@ -219,6 +219,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # In node_modules, so that coverage and the linters of the caller leave it out.
+      # test_command adds it with --import after the JSX transform (NODE-TEST-002).
+      - name: Offer the JSX coverage hook
+        run: |
+          set -euo pipefail
+          mkdir -p node_modules/.nodedevops
+          cp "${GATES}/jsx-coverage.mjs" node_modules/.nodedevops/
+          echo "JSX_COVERAGE_HOOK=${PWD}/node_modules/.nodedevops/jsx-coverage.mjs" >>"${GITHUB_ENV}"
+
       - name: Format
         if: inputs.format_command != ''
         env:

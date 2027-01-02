@@ -66,3 +66,10 @@ test("each browser job compares the image with the lockfile before it uses it (N
     assert.ok(check < text.indexOf("- name: Start the stack"), name);
   }
 });
+
+test("node-quality offers the JSX coverage hook after the install (NDO-JSXCOV-001)", () => {
+  const text = read("node-quality.yml");
+  const offer = text.indexOf("JSX_COVERAGE_HOOK=${PWD}/node_modules/.nodedevops/jsx-coverage.mjs");
+  assert.ok(offer > text.indexOf("run: npm ci\n"));
+  assert.ok(offer < text.indexOf("- name: Test"));
+});

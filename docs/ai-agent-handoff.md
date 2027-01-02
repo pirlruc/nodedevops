@@ -26,7 +26,7 @@ It needs Docker, git, npm, and uv. `run-ops-local.sh` runs the jobs of `ci.yml` 
 | Item | State |
 |------|-------|
 | TypeScript 7 | Waits for typescript-eslint. The limit is in `.github/dependabot.yml`, review 2027-03-31 |
-| NDO-NJORD-001-T1 | The Apache-2.0 licence is not applied yet |
+| Licence | Apache-2.0 from the next release (`LICENSE`, `NOTICE`). Run `issues-sync.py` after the merge: NDO-NJORD-001 is done |
 | Move to NjordLabs | The `repository: pirlruc/nodedevops` checkouts and the `pirlruc/commondevops` pins still name the owner |
 | Mutation and other epics | AXEANON, MUTGROUPS, STICKYBAR, and TEXTFILL are open |
 | `guardrails-report` through commondevops | The pin now has `common-guardrails-report`. The scaffold-seeded workflow stays |
@@ -77,4 +77,4 @@ The fallback floors in the workflows (`read-floor.mjs <key> … <fallback>`) mus
 
 Every reusable tests `devops_ref` in the step "Require an immutable devops_ref (CI-034)" before its checkout. `scripts/test/devops-ref-guard.test.sh` runs the step of each workflow, so a new reusable needs the same step.
 
-*Last updated: 2027-01-02. Wave 22, local branch feature-wave22: audit fixes (NDO-AUDIT22-001), runs_on and owner-free guards (NDO-NJORD-001), MUTTIMEOUT and JSXCOV, commondevops v6.36.1 and the scan upload (NDO-PIN-001). Not pushed and not released.*
+*Last updated: 2027-01-02. Wave 22, local branch feature-wave22: audit fixes (NDO-AUDIT22-001), runs_on and owner-free guards (NDO-NJORD-001), MUTTIMEOUT and JSXCOV, commondevops v6.36.1 and the scan upload (NDO-PIN-001), the Apache-2.0 licence (NDO-NJORD-001-T1). Not pushed and not released.*

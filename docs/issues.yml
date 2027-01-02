@@ -1506,7 +1506,7 @@ milestones:
               - NODE-RUN-001
 
       - id: NDO-NJORD-001
-        status: open
+        status: done
         title: Prepare the move to NjordLabs
         overview:
           problem: >-
@@ -1532,7 +1532,7 @@ milestones:
           - CI-034
         tasks:
           - id: NDO-NJORD-001-T1
-            status: open
+            status: done
             title: Move the licence to Apache-2.0
             instructions:
               files:

@@ -1,0 +1,19 @@
+nodedevops
+Copyright 2027 Nuno Monteiro (NjordLabs)
+
+This product includes software developed at NjordLabs (https://njordlabs.dev).
+
+Some files are copies of files from pirlruc/guardrails, pirlruc/github-scaffold
+and pirlruc/methodologies: the agent rules and instructions that the scaffold
+synchronises (AGENTS.md, CLAUDE.md, SKILLS.md, .cursor/, .claude/, .agents/,
+.mcp.json), the files that it synchronises or seeds from github-scaffold
+(.github/ISSUE_TEMPLATE/, .github/pull_request_template.md,
+.github/workflows/guardrails-report.yml, docs/PLANNER_HANDOFF_TEMPLATE.md,
+scripts/check-submodule-pins.sh), and scripts/lint-doc-links.py, whose header
+says "Built from" pirlruc/github-scaffold. Their copyright holder, Nuno
+Monteiro, grants these copies under the Apache License, Version 2.0. The
+source repositories themselves are not covered by this grant.
+
+The architect-critical role and the show-me-your-work skill adapt work by
+Lauren Tan under the MIT License. Each of those files keeps its copyright line
+and the link to the source.

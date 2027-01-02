@@ -1,5 +1,7 @@
 # nodedevops
 
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 Reusable GitHub Actions quality gates for Node and TypeScript projects.
 
 `node-quality.yml` runs ESLint, `tsc`, the tests with coverage floors, and `npm audit`. Strict TypeScript, unused code, translations, a build, and a bundle budget are optional inputs.
@@ -27,3 +29,7 @@ Callers install Node with `actions/setup-node`. This repository does not publish
 - [Quality example](examples/call-node-quality.yml)
 - [Browser example](examples/call-node-e2e.yml)
 - [Workflows](docs/workflows.md)
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

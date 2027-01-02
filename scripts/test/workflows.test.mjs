@@ -87,3 +87,46 @@ test("each reusable job takes its runner from runs_on (NDO-NJORD-001)", () => {
     assert.deepEqual([...new Set(labels)], [`\${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}`], name);
   }
 });
+
+// The glob of common-scan-upload.yml, which neither caller overrides.
+const UPLOADED = /^common-.*-results/;
+
+// The job upload-scans of a caller, up to the next job.
+const uploadJob = (name) => /^ {2}upload-scans:\n(?: {4}.*\n|\n)+/m.exec(read(name))?.[0] ?? "";
+
+test("the scan upload runs on a default branch run with the server set (CI-071)", () => {
+  for (const name of ["ci.yml", "security.yml"]) {
+    const job = uploadJob(name);
+    assert.match(job, /vars\.DEFECTDOJO_URL != ''/, name);
+    assert.match(job, /common-scan-upload\.yml@[0-9a-f]{40} /, name);
+    assert.match(job, /id-token: write/, name);
+    assert.doesNotMatch(job, /pattern:/, name);
+  }
+  assert.doesNotMatch(uploadJob("ci.yml"), /pull_request/);
+});
+
+test("the artifacts of the fixture calls stay out of the scan upload (CI-071)", () => {
+  // The names that ci.yml and weekly.yml pass, and the defaults of the reusables.
+  const passed = ["ci.yml", "weekly.yml"].flatMap((name) =>
+    [...read(name).matchAll(/^ {6}artifact_name: (\S+)$/gm)].map((match) => match[1]),
+  );
+  const defaults = ["node-dist.yml", "node-e2e.yml", "node-ui-property.yml"].map(
+    (name) => /^ {6}artifact_name:\n(?: {8}.*\n)*? {8}default: (\S+)\n/m.exec(read(name))?.[1],
+  );
+  const mutation = /NAME="(mutation-report-)/.exec(read("node-mutation.yml"))?.[1];
+  assert.deepEqual(passed, ["fixture-dist"]);
+  for (const artifact of [...passed, ...defaults, mutation]) {
+    assert.ok(artifact, "an artifact name was not read");
+    assert.doesNotMatch(artifact, UPLOADED);
+  }
+  assert.match("common-secrets-sast-results", UPLOADED);
+  assert.match("common-infra-lint-results", UPLOADED);
+});
+
+test("the required check of ci.yml needs every other job (CI-044)", () => {
+  const text = read("ci.yml");
+  const jobs = [...text.slice(text.indexOf("\njobs:\n")).matchAll(/^ {2}([a-z0-9-]+):$/gm)].map((match) => match[1]);
+  const needs = /^ {2}required:\n[\s\S]*? {4}needs:\n((?: {6}- .*\n)+)/m.exec(text)?.[1] ?? "";
+  const listed = [...needs.matchAll(/- (\S+)/g)].map((match) => match[1]);
+  assert.deepEqual(listed.sort(), jobs.filter((job) => job !== "required").sort());
+});

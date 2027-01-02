@@ -161,6 +161,25 @@ jobs:
       - name: Compare the fallbacks with the profile
         run: node scripts/test/profile-drift.mjs
 
+  # Sends the gitleaks, semgrep and zizmor reports of the ops jobs to DefectDojo
+  # (CI-071). The fixture calls are not sent. It runs while the repository
+  # variable DEFECTDOJO_URL is set, never for a pull request.
+  upload-scans:
+    needs: [ops]
+    if: >-
+      ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.DEFECTDOJO_URL != '' &&
+      (needs.ops.result == 'success' || needs.ops.result == 'failure') }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write # The server checks the job's identity token.
+    uses: pirlruc/commondevops/.github/workflows/common-scan-upload.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
+    with:
+      url: ${{ vars.DEFECTDOJO_URL }}
+    secrets:
+      cf_access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      cf_access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+
   # One required check for every other job (CI-032, CI-044). A skipped job passes,
   # so a Dependabot pull request can still merge.
   required:
@@ -176,6 +195,7 @@ jobs:
       - e2e
       - gate-tests
       - profile
+      - upload-scans
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:

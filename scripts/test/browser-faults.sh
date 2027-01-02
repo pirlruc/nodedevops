@@ -56,6 +56,29 @@ expect() {
 	fi
 }
 
+# A one-shot service must end with 0, however early or late it ends (NDO-BUG-03).
+# stack_expect pass|fail <text in the log> <command of the one-shot service>
+stack_expect() {
+	local want="$1" text="$2" command="$3" got=pass
+	local image
+	image="$(sed -n 's/^ *image: *//p' compose.yaml | head -n 1)"
+	printf 'services:\n  once:\n    image: %s\n    restart: "no"\n    command: ["sh", "-c", "%s"]\n' \
+		"${image}" "${command}" >once.yaml
+	COMPOSE_FILES="compose.yaml once.yaml" bash "${STACK}" up >"${WORKSPACE}/log" 2>&1 || got=fail
+	if [[ "${got}" == "${want}" ]] && grep -qF -- "${text}" "${WORKSPACE}/log"; then
+		echo "ok   stack: ${command}"
+	else
+		echo "FAIL stack: '${command}' want ${want} with '${text}', got ${got}"
+		tail -n 25 "${WORKSPACE}/log"
+		failed=1
+	fi
+	COMPOSE_FILES="compose.yaml once.yaml" bash "${STACK}" down >/dev/null 2>&1
+}
+
+stack_expect pass "every service is in order" "exit 0"
+stack_expect fail "once exited with 1" "sleep 15; exit 1"
+bash "${STACK}" up >"${WORKSPACE}/log" 2>&1
+
 export AXE_PAGES="/" PWA_API_PATHS="/api/"
 export UPDATE="sed -i 's/build 1/build 2/' public/app.js public/sw.js"
 in_sw() { echo "sed -i '$1' public/sw.js"; }

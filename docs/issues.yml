@@ -1084,7 +1084,7 @@ milestones:
               - A fixture with a planted contrast error on its sign-in page fails
               - A fixture page that redirects fails with both addresses
       - id: NDO-JSXCOV-001
-        status: open
+        status: done
         title: Measure the line coverage of JSX modules correctly
         overview:
           problem: Node counts lines through source maps. The transform of a JSX file maps the generated
@@ -1105,7 +1105,7 @@ milestones:
           - NODE-TEST-002
         tasks:
           - id: NDO-JSXCOV-001-T1
-            status: open
+            status: done
             title: Add the load hook and two fixtures to the node test runner
             instructions:
               files:
@@ -1162,7 +1162,7 @@ milestones:
           - NODE-TEST-005
           - CI-035
       - id: NDO-MUTTIMEOUT-001
-        status: open
+        status: done
         title: Refuse a mutation score that rests on timeouts
         overview:
           problem: 'scripts/check-mutation-score.mjs counts the status Timeout as detected, as Stryker
@@ -1190,10 +1190,10 @@ milestones:
         acceptance_criteria:
           - The summary line and the step summary give the killed, timeout, survived and no-coverage
             counts
-          - A new input (for example max_timeout_ratio, default about 0.25) fails the run when timeouts
-            / scored is above it, with a message that names concurrency and the per-mutant limit as
-            the usual causes
-          - The input can also come from the pinned node profile, as mutation_score_min does
+          - The input mutation_timeout_max_percent fails the run when timeouts / scored is above it,
+            with a message that names concurrency and the per-mutant limit as the usual causes
+          - Without the input, the value comes from the pinned node profile (10 in guardrails 1.25.3),
+            and a higher input needs a deviation record
           - scripts/test/check-mutation-score.test.mjs covers a run under the ratio, a run over it,
             and a run with no timeouts
           - docs/workflows.md documents the input and why a timeout counts as detected
@@ -1201,7 +1201,7 @@ milestones:
           - NODE-TEST-005
         tasks:
           - id: NDO-MUTTIMEOUT-001-T1
-            status: open
+            status: done
             title: Report timeouts apart and fail over a timeout share in check-mutation-score.mjs
             instructions:
               files:
@@ -1280,7 +1280,7 @@ milestones:
               - The page with the narrow text fails and names it, and the other page passes
 
       - id: NDO-AUDIT22-001
-        status: open
+        status: done
         title: Fix the verified findings of the 2026-12-27 audit
         overview:
           problem: >-
@@ -1307,7 +1307,7 @@ milestones:
           - NODE-RUN-002
         tasks:
           - id: NDO-AUDIT22-001-T1
-            status: open
+            status: done
             title: Refuse a floor below the profile without a deviation record (NDO-BUG-01)
             instructions:
               files:
@@ -1322,7 +1322,7 @@ milestones:
               - CI-067
               - NODE-TEST-002
           - id: NDO-AUDIT22-001-T2
-            status: open
+            status: done
             title: Validate the complexity limit as a count (NDO-BUG-02)
             instructions:
               files:
@@ -1333,7 +1333,7 @@ milestones:
             guardrail_refs:
               - NODE-CPLX-001
           - id: NDO-AUDIT22-001-T3
-            status: open
+            status: done
             title: Judge the Compose stack after up, one-shot services included (NDO-BUG-03)
             instructions:
               files:
@@ -1346,7 +1346,7 @@ milestones:
               - NODE-TEST-004
               - CI-035
           - id: NDO-AUDIT22-001-T4
-            status: open
+            status: done
             title: Keep localStorage of the storage state and move the PWA profile out of the checkout (NDO-BUG-04)
             instructions:
               files:
@@ -1360,7 +1360,7 @@ milestones:
             guardrail_refs:
               - NODE-TEST-004
           - id: NDO-AUDIT22-001-T5
-            status: open
+            status: done
             title: Skip a detached frame and compare the whole address in the axe check (NDO-BUG-05)
             instructions:
               files:
@@ -1372,7 +1372,7 @@ milestones:
             guardrail_refs:
               - WEB-A11Y-001
           - id: NDO-AUDIT22-001-T6
-            status: open
+            status: done
             title: Name a missing Chromium and keep complexity off data files (NDO-BUG-06)
             instructions:
               files:
@@ -1384,7 +1384,7 @@ milestones:
             guardrail_refs:
               - NODE-CPLX-001
           - id: NDO-AUDIT22-001-T7
-            status: open
+            status: done
             title: Fail a mutation run that rests on timeouts (NDO-BUG-07)
             instructions:
               files:
@@ -1396,7 +1396,7 @@ milestones:
             guardrail_refs:
               - NODE-TEST-005
           - id: NDO-AUDIT22-001-T8
-            status: open
+            status: done
             title: Require a formatter, match the Playwright image to the lockfile, and delete dead copies (NDO-DES-01)
             instructions:
               files:
@@ -1414,7 +1414,7 @@ milestones:
               - CI-018
               - CI-034
           - id: NDO-AUDIT22-001-T9
-            status: open
+            status: done
             title: Upload the mutation report (NDO-IMP-01)
             instructions:
               files:
@@ -1427,7 +1427,7 @@ milestones:
               - CI-041
               - NODE-TEST-005
           - id: NDO-AUDIT22-001-T10
-            status: open
+            status: done
             title: Meet the Dependabot policy of github-scaffold 1.25.4
             instructions:
               files:
@@ -1478,7 +1478,7 @@ milestones:
             guardrail_refs:
               - SC-LIC-003
           - id: NDO-NJORD-001-T2
-            status: open
+            status: done
             title: Add runs_on to every reusable job
             instructions:
               files:
@@ -1489,7 +1489,7 @@ milestones:
             guardrail_refs:
               - CI-018
           - id: NDO-NJORD-001-T3
-            status: open
+            status: done
             title: Read the repository of the workflow in the devops_ref guards
             instructions:
               files:

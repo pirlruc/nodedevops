@@ -1278,3 +1278,224 @@ milestones:
                 - scripts/
             verification:
               - The page with the narrow text fails and names it, and the other page passes
+
+      - id: NDO-AUDIT22-001
+        status: open
+        title: Fix the verified findings of the 2026-12-27 audit
+        overview:
+          problem: >-
+            The audit of 1.11.0 found gates that a caller can lower without a record, gates
+            that pass without a check, and faults in the browser jobs. Each finding was
+            checked against the code before it was filed here.
+          goal: >-
+            Each confirmed finding is fixed, and a test that failed before the change shows
+            it.
+        decision: >-
+          In the context of the shared Node gates, facing inputs and reports that let a run
+          pass without a real check, we decided to fail each such case and to accept a
+          looser limit only with a recorded deviation, to achieve a green run that means the
+          guardrail holds, accepting that some callers turn red when they move the pin.
+        acceptance_criteria:
+          - 'Each finding has a task, and each task has a test that failed before the change'
+          - 'A caller that meets the node profile needs no new record'
+          - 'sh scripts/check-ci-local.sh passes'
+        guardrail_refs:
+          - CI-035
+          - CI-067
+          - NODE-TEST-002
+          - NODE-TEST-005
+          - NODE-RUN-002
+        tasks:
+          - id: NDO-AUDIT22-001-T1
+            status: open
+            title: Refuse a floor below the profile without a deviation record (NDO-BUG-01)
+            instructions:
+              files:
+                - scripts/read-floor.mjs
+                - scripts/deviations.mjs
+                - .github/workflows/node-quality.yml
+                - .github/workflows/node-mutation.yml
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'An input looser than the profile fails without an entry with the same key and repo_value, and a stricter input passes'
+            guardrail_refs:
+              - CI-067
+              - NODE-TEST-002
+          - id: NDO-AUDIT22-001-T2
+            status: open
+            title: Validate the complexity limit as a count (NDO-BUG-02)
+            instructions:
+              files:
+                - scripts/read-floor.mjs
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - '8.5 fails in read-floor.mjs and 120 is judged as a count'
+            guardrail_refs:
+              - NODE-CPLX-001
+          - id: NDO-AUDIT22-001-T3
+            status: open
+            title: Judge the Compose stack after up, one-shot services included (NDO-BUG-03)
+            instructions:
+              files:
+                - scripts/compose-settle.mjs
+                - scripts/e2e-stack.sh
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'bash scripts/test/browser-faults.sh passes with a one-shot that ends with 0 and fails with one that ends with 1'
+            guardrail_refs:
+              - NODE-TEST-004
+              - CI-035
+          - id: NDO-AUDIT22-001-T4
+            status: open
+            title: Keep localStorage of the storage state and move the PWA profile out of the checkout (NDO-BUG-04)
+            instructions:
+              files:
+                - scripts/browser/pwa.mjs
+                - scripts/browser/storage.mjs
+                - scripts/in-browser-image.sh
+                - .github/workflows/node-e2e.yml
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'bash scripts/test/browser-faults.sh passes with a state file that has only origins'
+            guardrail_refs:
+              - NODE-TEST-004
+          - id: NDO-AUDIT22-001-T5
+            status: open
+            title: Skip a detached frame and compare the whole address in the axe check (NDO-BUG-05)
+            instructions:
+              files:
+                - scripts/browser/axe.mjs
+                - scripts/browser/page-checks.mjs
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'A redirect to the same path with another query fails, and a trailing slash does not'
+            guardrail_refs:
+              - WEB-A11Y-001
+          - id: NDO-AUDIT22-001-T6
+            status: open
+            title: Name a missing Chromium and keep complexity off data files (NDO-BUG-06)
+            instructions:
+              files:
+                - scripts/bombadil.sh
+                - scripts/check-complexity.mjs
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'bash scripts/test/stack.test.sh'
+            guardrail_refs:
+              - NODE-CPLX-001
+          - id: NDO-AUDIT22-001-T7
+            status: open
+            title: Fail a mutation run that rests on timeouts (NDO-BUG-07)
+            instructions:
+              files:
+                - scripts/check-mutation-score.mjs
+                - .github/workflows/node-mutation.yml
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'A report with 128 of 137 mutants timed out fails'
+            guardrail_refs:
+              - NODE-TEST-005
+          - id: NDO-AUDIT22-001-T8
+            status: open
+            title: Require a formatter, match the Playwright image to the lockfile, and delete dead copies (NDO-DES-01)
+            instructions:
+              files:
+                - .github/workflows/node-quality.yml
+                - .github/workflows/node-e2e.yml
+                - .github/workflows/node-ui-property.yml
+                - scripts/check-playwright-image.mjs
+                - scripts/
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'An empty format_command fails without a NODE-RUN-002 deviation'
+              - 'An image of another version than @playwright/test fails'
+            guardrail_refs:
+              - NODE-RUN-002
+              - CI-018
+              - CI-034
+          - id: NDO-AUDIT22-001-T9
+            status: open
+            title: Upload the mutation report (NDO-IMP-01)
+            instructions:
+              files:
+                - .github/workflows/node-mutation.yml
+                - docs/workflows.md
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'node-mutation.yml uploads reports/mutation also after a failure'
+            guardrail_refs:
+              - CI-041
+              - NODE-TEST-005
+          - id: NDO-AUDIT22-001-T10
+            status: open
+            title: Meet the Dependabot policy of github-scaffold 1.25.4
+            instructions:
+              files:
+                - .github/dependabot.yml
+            verification:
+              - 'python3 .github/scaffold/scripts/check-dependabot-from.py .'
+              - 'python3 .github/scaffold/scripts/dependabot_registries.py .'
+            guardrail_refs:
+              - SC-DEP-003
+              - SC-DEP-005
+
+      - id: NDO-NJORD-001
+        status: open
+        title: Prepare the move to NjordLabs
+        overview:
+          problem: >-
+            The repository is MIT, its reusable jobs fix the runner label, and the
+            devops_ref guards name the old owner, so they would refuse the self-tests after
+            a transfer.
+          goal: >-
+            The licence is Apache-2.0, every reusable job takes runs_on, and no guard names
+            an owner.
+        decision: >-
+          In the context of moving the shared workflow repositories to the NjordLabs
+          organisation under Apache-2.0, facing callers that must keep working before and
+          after the move, we decided to ship the licence, the runner input, and owner-free
+          guards now, to achieve a move that changes no result for a caller, accepting one
+          more release after the transfer for the owner of the checkouts.
+        acceptance_criteria:
+          - 'LICENSE is the Apache License 2.0'
+          - 'Every reusable job reads runs_on with the default ubuntu-24.04'
+          - 'No devops_ref guard names an owner'
+        guardrail_refs:
+          - SC-LIC-003
+          - CI-018
+          - CI-034
+        tasks:
+          - id: NDO-NJORD-001-T1
+            status: open
+            title: Move the licence to Apache-2.0
+            instructions:
+              files:
+                - LICENSE
+                - NOTICE
+                - README.md
+            verification:
+              - 'cmp LICENSE /usr/share/common-licenses/Apache-2.0'
+            guardrail_refs:
+              - SC-LIC-003
+          - id: NDO-NJORD-001-T2
+            status: open
+            title: Add runs_on to every reusable job
+            instructions:
+              files:
+                - .github/workflows/
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'No reusable job has a literal runs-on label'
+            guardrail_refs:
+              - CI-018
+          - id: NDO-NJORD-001-T3
+            status: open
+            title: Read the repository of the workflow in the devops_ref guards
+            instructions:
+              files:
+                - .github/workflows/
+                - scripts/test/devops-ref-guard.test.sh
+            verification:
+              - 'bash scripts/test/devops-ref-guard.test.sh'
+            guardrail_refs:
+              - CI-034

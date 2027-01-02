@@ -1439,6 +1439,72 @@ milestones:
               - SC-DEP-003
               - SC-DEP-005
 
+      - id: NDO-PIN-001
+        status: done
+        title: Move to commondevops v6.36.1 and upload the scan reports
+        overview:
+          problem: >-
+            The callers pin commondevops v6.33.0, and the scan reports of this repository
+            reach no findings server.
+          goal: >-
+            Every commondevops pin is v6.36.1, its caller requirements are met, and the
+            reports of this repository go to DefectDojo while a server is set.
+        decision: >-
+          In the context of the shared gates of commondevops, facing a move to v6.36.1
+          and fixtures that the same runs exercise, we decided to upload only the
+          artifacts of this repository's own scan jobs and only while DEFECTDOJO_URL is
+          set, to achieve findings that belong to this repository, accepting that the
+          upload is not proven until a server is set.
+        acceptance_criteria:
+          - 'Every commondevops pin is v6.36.1'
+          - 'No artifact of a fixture call matches the upload pattern'
+          - 'sh scripts/check-ci-local.sh passes'
+        guardrail_refs:
+          - CI-044
+          - CI-071
+          - SC-DEP-006
+        tasks:
+          - id: NDO-PIN-001-T1
+            status: done
+            title: Move the commondevops pins and meet the caller requirements
+            instructions:
+              files:
+                - .github/workflows/
+            verification:
+              - 'python3 .github/scaffold/scripts/check-dependabot-from.py .'
+              - 'python3 .github/scaffold/scripts/dependabot_registries.py .'
+            guardrail_refs:
+              - CI-034
+              - SC-DEP-005
+          - id: NDO-PIN-001-T2
+            status: done
+            title: Upload the scan reports of this repository
+            instructions:
+              files:
+                - .github/workflows/ci.yml
+                - .github/workflows/security.yml
+                - scripts/test/workflows.test.mjs
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'The required job needs upload-scans, and no fixture artifact matches the pattern'
+            guardrail_refs:
+              - CI-044
+              - CI-071
+          - id: NDO-PIN-001-T3
+            status: done
+            title: Update the fixture dependencies that are 7 days old
+            instructions:
+              files:
+                - fixtures/
+                - .github/workflows/ci.yml
+                - .github/workflows/weekly.yml
+            verification:
+              - 'sh scripts/check-ci-local.sh'
+              - 'npm audit reports no vulnerability in fixtures/quality, fixtures/mutation, and fixtures/web'
+            guardrail_refs:
+              - SC-DEP-006
+              - NODE-RUN-001
+
       - id: NDO-NJORD-001
         status: open
         title: Prepare the move to NjordLabs

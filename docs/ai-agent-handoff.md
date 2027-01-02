@@ -9,7 +9,7 @@ Reusable Node and TypeScript quality workflow. Callers pin a commit or tag and p
 | Published tag | 1.11.0. Read the commit with `git rev-list -n1 1.11.0` |
 | guardrails | 1.25.3 |
 | github-scaffold | 1.25.4, archetype `infra` |
-| commondevops | v6.33.0 (`f7932e71ccde0323e83423dc58a2633d8d1a6341`). No copy of the suppression checker is kept: the job runs the checker of the pin (`pinned_script`) |
+| commondevops | v6.36.1 (`2773fc57e3d6676584008f00a633f1a1950cedda`). No copy of the suppression checker is kept: the job runs the checker of the pin (`pinned_script`) |
 
 ## Commands
 
@@ -29,7 +29,9 @@ It needs Docker, git, npm, and uv. `run-ops-local.sh` runs the jobs of `ci.yml` 
 | NDO-NJORD-001-T1 | The Apache-2.0 licence is not applied yet |
 | Move to NjordLabs | The `repository: pirlruc/nodedevops` checkouts and the `pirlruc/commondevops` pins still name the owner |
 | Mutation and other epics | AXEANON, MUTGROUPS, STICKYBAR, and TEXTFILL are open |
-| `guardrails-report` through commondevops | Needs commondevops v6.36.0 (NDO-IMP-01) |
+| `guardrails-report` through commondevops | The pin now has `common-guardrails-report`. The scaffold-seeded workflow stays |
+| DefectDojo upload | `upload-scans` runs only with the variable `DEFECTDOJO_URL`, plus the `CF_ACCESS_CLIENT_*` secrets behind Cloudflare Access. Not run on GitHub yet |
+| Dependabot #105 and #108 | #108 is folded into feature-wave22. #105 (minimatch 11.0.31) is too young until 2027-01-05; the branch has 11.0.26. Close both after the merge, or let Dependabot do it |
 
 ## Known pitfalls
 
@@ -59,6 +61,10 @@ A caller must grant every permission that the called workflow requests (CI-028, 
 
 The `ci-lint` and `ci-supply-chain` images are private packages. This repository has read access in the settings of each package. Without it, the container jobs stop with `manifest unknown`. `ops-repo-ci` needs `mount_runner_git: true` with them, or gitleaks fails because the image has no git. Scorecard fails in a `security.yml` run on a feature branch, because it supports only `main`.
 
+The upload pattern is `common-*-results*`. Keep the artifact names of the fixture calls outside it; `workflows.test.mjs` checks them.
+
+A Debian host Node cannot run the TypeScript tests of `fixtures/quality`. Use the Node container.
+
 Run `issues-sync.py` right after a merge that marks a task as done. The scaffold job on `main` fails while a done item is still open on GitHub.
 
 The scaffold sync rewrites `scripts/check-submodule-pins.sh`: it drops the scaffold check and keeps old values. Restore the file after a sync.
@@ -71,4 +77,4 @@ The fallback floors in the workflows (`read-floor.mjs <key> … <fallback>`) mus
 
 Every reusable tests `devops_ref` in the step "Require an immutable devops_ref (CI-034)" before its checkout. `scripts/test/devops-ref-guard.test.sh` runs the step of each workflow, so a new reusable needs the same step.
 
-*Last updated: 2027-01-02. Wave 22, local branch feature-wave22: audit fixes (NDO-AUDIT22-001), runs_on and owner-free guards (NDO-NJORD-001), MUTTIMEOUT and JSXCOV. Not pushed and not released.*
+*Last updated: 2027-01-02. Wave 22, local branch feature-wave22: audit fixes (NDO-AUDIT22-001), runs_on and owner-free guards (NDO-NJORD-001), MUTTIMEOUT and JSXCOV, commondevops v6.36.1 and the scan upload (NDO-PIN-001). Not pushed and not released.*

@@ -20,12 +20,19 @@ Runs on pull request and on push to `main`.
 | e2e | `node-e2e.yml` on `fixtures/web`, with axe and the PWA checks |
 | gate-tests | `scripts/test/run-all.sh`: unit tests of the scripts with a 95% floor, Prettier, ESLint with complexity 8, then one injected fault for each gate |
 | profile | `scripts/test/profile-drift.mjs`: each fallback floor of the workflows equals the pinned node profile (CI-022). Needs `GUARDRAILS_READ_TOKEN`, so Dependabot pull requests skip it |
+| upload-scans | `common-scan-upload`: the reports of `ops` to DefectDojo. Runs on a push to `main` or a manual run, and only while `DEFECTDOJO_URL` is set (CI-071) |
 | required | Passes when no other job failed. A job that was skipped counts as passed |
 
 ## security.yml
 
 Every Friday, the shared workflows scan secrets, code, and dependencies, run Scorecard (advisory), and check the token expiry.
 This repository publishes no image, so no image is scanned.
+
+`upload-scans` then sends the reports of the run to DefectDojo (CI-071).
+
+### Scan upload
+
+Both callers upload only while the repository variable `DEFECTDOJO_URL` holds the `https` address of the server. Behind Cloudflare Access, set the secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` too. Only the artifacts named `common-*-results*` go. The artifacts of the fixture calls are not findings of this repository, and they stay out.
 
 ## weekly.yml
 

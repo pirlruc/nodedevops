@@ -20,6 +20,7 @@ These cases passed before and now fail. Check them before you move the pin:
 
 ### Added
 
+- `upload-scans` jobs in `ci.yml` and `security.yml` send the scan reports of this repository to DefectDojo, only while the variable `DEFECTDOJO_URL` is set (CI-071, NDO-PIN-001).
 - `runs_on` input on each reusable, a JSON value with the default `"ubuntu-24.04"` (NDO-NJORD-001).
 - `node-mutation` inputs `mutation_timeout_max_percent` and `artifact_name`. The report is uploaded for one day, also after a failure.
 - `jsx-coverage.mjs`, which `node-quality` offers to `test_command` as `JSX_COVERAGE_HOOK`, corrects the line coverage of JSX modules under `node --test` (NODE-TEST-002, NDO-JSXCOV-001).
@@ -33,7 +34,9 @@ These cases passed before and now fail. Check them before you move the pin:
 
 ### Changed
 
-- Pins guardrails 1.25.3 and github-scaffold 1.25.4.
+- Pins guardrails 1.25.3, github-scaffold 1.25.4, and commondevops v6.36.1. A caller of `node-quality` or `node-mutation` needs no change for this.
+- `ci.yml` passes `scaffold_token` to `ops-repo-ci` and turns on its Dependabot policy check (NDO-PIN-001).
+- The fixtures move to StrykerJS 10.2.0, knip 6.58.0, typescript-eslint 8.77.0, Playwright 1.66.1, and Bombadil 0.9.0. `minimatch` is 11.0.26, which closes GHSA-p9q2-3w37-w9wr and GHSA-69rp-mmxg-f33g (SC-DEP-006).
 - The Dependabot ignores carry a Guardrail ID and a review date, and each entry attaches the git registry (SC-DEP-003, SC-DEP-005).
 - Dependabot updates the `node` image of the Compose fixture, held at Node 24 with the workflows (NODE-RUN-001).
 

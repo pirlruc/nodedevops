@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2027-01-02
+
 ### Stricter gates
 
 These cases passed before and now fail. Check them before you move the pin:

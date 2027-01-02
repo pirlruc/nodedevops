@@ -6,7 +6,7 @@ Reusable Node and TypeScript quality workflow. Callers pin a commit or tag and p
 
 | Item | Value |
 |------|-------|
-| Published tag | 1.11.0. Read the commit with `git rev-list -n1 1.11.0` |
+| Published tag | 1.12.0 (PR #110, 2027-01-02). Read the commit with `git rev-list -n1 1.12.0` |
 | guardrails | 1.25.3 |
 | github-scaffold | 1.25.4, archetype `infra` |
 | commondevops | v6.36.1 (`2773fc57e3d6676584008f00a633f1a1950cedda`). No copy of the suppression checker is kept: the job runs the checker of the pin (`pinned_script`) |
@@ -77,4 +77,4 @@ The fallback floors in the workflows (`read-floor.mjs <key> … <fallback>`) mus
 
 Every reusable tests `devops_ref` in the step "Require an immutable devops_ref (CI-034)" before its checkout. `scripts/test/devops-ref-guard.test.sh` runs the step of each workflow, so a new reusable needs the same step.
 
-*Last updated: 2027-01-02. Wave 22, local branch feature-wave22: audit fixes (NDO-AUDIT22-001), runs_on and owner-free guards (NDO-NJORD-001), MUTTIMEOUT and JSXCOV, commondevops v6.36.1 and the scan upload (NDO-PIN-001), the Apache-2.0 licence (NDO-NJORD-001-T1). Not pushed and not released.*
+*Last updated: 2027-01-02. Wave 22, release 1.12.0 (PR #110): audit fixes (NDO-AUDIT22-001), runs_on and owner-free guards (NDO-NJORD-001), MUTTIMEOUT and JSXCOV, commondevops v6.36.1 and the scan upload (NDO-PIN-001), the Apache-2.0 licence (NDO-NJORD-001-T1). The owner rewrite waits on the local branch feature-njordlabs-move (NDO-NJORD-001-T4).*

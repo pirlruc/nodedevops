@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { baseUrl, chromium, report, settle, words } from "./shared.mjs";
+import { applyStorageState } from "./storage.mjs";
 
 const [phase, profile] = process.argv.slice(2);
 const base = baseUrl();
@@ -148,7 +149,7 @@ async function after(context) {
 mkdirSync(profile, { recursive: true });
 const context = await chromium.launchPersistentContext(profile);
 if (process.env.STORAGE_STATE)
-  await context.addCookies(JSON.parse(readFileSync(process.env.STORAGE_STATE, "utf8")).cookies);
+  await applyStorageState(context, JSON.parse(readFileSync(process.env.STORAGE_STATE, "utf8")));
 await (phase === "after" ? after : before)(context);
 await context.close();
 report(`pwa ${phase}`, problems);

@@ -3,6 +3,7 @@
 // Env: BASE_URL, AXE_PAGES (paths), STORAGE_STATE (optional Playwright file)
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { addScripts, wrongPage } from "./page-checks.mjs";
 import { baseUrl, chromium, report, settle, words } from "./shared.mjs";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -13,15 +14,8 @@ if (pages.length === 0) report("axe", ["axe_pages is empty, so no page was check
 const problems = [];
 const browser = await chromium.launch();
 
-/** The reason why the page that loaded is not the page to check, or "". */
-function wrongPage(response, at, url) {
-  if (!response?.ok()) return `HTTP ${response?.status()}`;
-  // A redirect, for example to a login page, checks another page than the caller named.
-  return at === url.pathname ? "" : `the browser ended at ${at}`;
-}
-
 async function audit(page, where) {
-  for (const frame of page.frames()) await frame.evaluate(source);
+  for (const url of await addScripts(page.frames(), source)) console.log(`${where}: the frame ${url} went away`);
   const result = await page.evaluate(
     (tags) => globalThis.axe.run(document, { runOnly: { type: "tag", values: tags } }),
     TAGS,
@@ -43,7 +37,7 @@ async function check(context, path, theme) {
   const url = new URL(path, baseUrl());
   const response = await page.goto(url.href);
   await settle(page);
-  const wrong = wrongPage(response, new URL(page.url()).pathname, url);
+  const wrong = wrongPage(response, new URL(page.url()), url);
   if (wrong) problems.push(`${where}: ${wrong}`);
   else await audit(page, where);
   await page.close();

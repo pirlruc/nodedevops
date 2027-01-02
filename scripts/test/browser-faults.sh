@@ -17,18 +17,21 @@ failed=0
 mkdir "${WORKSPACE}/web"
 cp -R "${ROOT}/fixtures/web/." "${WORKSPACE}/web"
 cd "${WORKSPACE}/web"
-trap 'bash "${STACK}" down >/dev/null 2>&1; rm -rf "${WORKSPACE}"' EXIT
+trap 'bash "${STACK}" down >/dev/null 2>&1; rm -rf "${WORKSPACE}" "${PROFILE_DIR:-}"' EXIT
 bash "${STACK}" up >"${WORKSPACE}/log" 2>&1 || {
 	cat "${WORKSPACE}/log"
 	exit 1
 }
 
+# The browser profile is outside the fixture, as in the workflow.
+PROFILE_DIR="$(mktemp -d)"
+export PROFILE_DIR
 image() { bash "${GATES}/in-browser-image.sh" "$@"; }
 export PASS_ENV="AXE_PAGES PWA_API_PATHS SPEC TIME_LIMIT"
 export SPEC=counter.bombadil.js TIME_LIMIT=20s
 
 run_gate() {
-	local pwa="${GATES}/browser/pwa.mjs" profile="${WORKSPACE}/profile"
+	local pwa="${GATES}/browser/pwa.mjs" profile="${PROFILE_DIR}/profile"
 	case "$1" in
 	e2e) COMMAND="npx --no-install playwright test --reporter=list" image bash "${GATES}/run-command.sh" test_command ;;
 	axe) image node "${GATES}/browser/axe.mjs" ;;
@@ -93,6 +96,7 @@ expect fail "/ (dark): color-contrast" axe "echo '#greeting { color: light-dark(
 expect fail "html-has-lang at html" axe "sed -i 's/ lang=\"en\"//' public/index.html"
 AXE_PAGES="/none" expect fail "HTTP 404" axe
 AXE_PAGES="/index.html" expect fail "the browser ended at /" axe "echo 'if (location.pathname !== \"/\") location.replace(\"/\");' >>public/app.js"
+AXE_PAGES="/" expect fail "the browser ended at /?error=1" axe "echo 'if (!location.search) location.replace(\"?error=1\");' >>public/app.js"
 AXE_PAGES="" expect fail "axe_pages is empty" axe
 
 expect pass "pwa before: ok" pwa
@@ -104,6 +108,9 @@ expect fail "does not come from the service worker" pwa "$(in_sw 's/event.respon
 expect fail "/app.js does not load" pwa "$(in_sw 's|"/app.js", ||')"
 expect fail "holds the API answer /api/greeting" pwa "$(in_sw 's|"/app.js",|"/app.js", "/api/greeting",|')"
 PWA_API_PATHS="" expect fail "pwa_api_paths is empty" pwa
+# A storage state with localStorage only has no cookies (NDO-BUG-04).
+echo '{"origins":[{"origin":"http://127.0.0.1:8098","localStorage":[{"name":"token","value":"x"}]}]}' >state.json
+STORAGE_STATE=state.json PASS_ENV="${PASS_ENV} STORAGE_STATE" expect pass "pwa before: ok" pwa
 
 expect pass "pwa after: ok" update
 UPDATE=":" expect fail "did not change a script" update

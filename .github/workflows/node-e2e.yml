@@ -246,7 +246,9 @@ jobs:
           COMMAND: ${{ inputs.pwa_update_command }}
         run: |
           set -euo pipefail
-          profile=.pwa-profile
+          # Outside the checkout. Both phases use it.
+          profile="$(mktemp -d "${RUNNER_TEMP}/pwa-profile.XXXXXX")"
+          export PROFILE_DIR="${profile}"
           bash "${GATES}/in-browser-image.sh" node "${GATES}/browser/pwa.mjs" before "${profile}"
           bash "${GATES}/run-command.sh" pwa_update_command
           bash "${GATES}/in-browser-image.sh" node "${GATES}/browser/pwa.mjs" after "${profile}"

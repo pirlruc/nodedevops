@@ -26,7 +26,7 @@ on:
         default: reports/mutation/mutation.json
         required: false
       mutation_score:
-        description: Minimum mutation score. 0 reads mutation_score_min of the pinned node profile, or uses 70 without guardrails_token
+        description: Minimum mutation score. 0 reads mutation_score_min of the pinned node profile, or uses 70 without guardrails_token. A lower value needs an entry in docs/guardrail-deviations.yml (CI-067)
         type: number
         default: 0
         required: false

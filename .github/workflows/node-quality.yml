@@ -44,7 +44,7 @@ on:
         default: coverage/coverage-summary.json
         required: false
       statement_coverage:
-        description: Minimum statement coverage. 0 reads the pinned node profile of the caller, or uses 95 without guardrails_token (NODE-TEST-002)
+        description: Minimum statement coverage. 0 reads the pinned node profile of the caller, or uses 95 without guardrails_token. A lower value needs an entry in docs/guardrail-deviations.yml (NODE-TEST-002, CI-067)
         type: number
         default: 0
         required: false
@@ -54,7 +54,7 @@ on:
         default: 0
         required: false
       max_complexity:
-        description: Maximum cyclomatic complexity of a function, added on top of the caller's ESLint config. 0 reads max_cyclomatic_complexity of the pinned node profile, or uses 8 without guardrails_token (NODE-CPLX-001). ESLint must be in the lockfile
+        description: Maximum cyclomatic complexity of a function, added on top of the caller's ESLint config. 0 reads max_cyclomatic_complexity of the pinned node profile, or uses 8 without guardrails_token (NODE-CPLX-001). A higher value needs an entry in docs/guardrail-deviations.yml (CI-067). ESLint must be in the lockfile
         type: number
         default: 0
         required: false

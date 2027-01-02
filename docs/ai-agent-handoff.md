@@ -26,7 +26,7 @@ It needs Docker, git, npm, and uv. `run-ops-local.sh` runs the jobs of `ci.yml` 
 | Item | State |
 |------|-------|
 | TypeScript 7 | Waits for typescript-eslint. The limit is in `.github/dependabot.yml`, review 2027-03-31 |
-| Licence | Apache-2.0 from the next release (`LICENSE`, `NOTICE`). Run `issues-sync.py` after the merge: NDO-NJORD-001 is done |
+| Licence | Apache-2.0 from the next release (`LICENSE`, `NOTICE`). Run `issues-sync.py` after the merge. NDO-NJORD-001 stays open for T4, the owner rewrite on the local `feature-njordlabs-move` branch |
 | Move to NjordLabs | The `repository: pirlruc/nodedevops` checkouts and the `pirlruc/commondevops` pins still name the owner |
 | Mutation and other epics | AXEANON, MUTGROUPS, STICKYBAR, and TEXTFILL are open |
 | `guardrails-report` through commondevops | The pin now has `common-guardrails-report`. The scaffold-seeded workflow stays |

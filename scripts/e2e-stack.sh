@@ -5,7 +5,8 @@
 # Env:
 #   COMPOSE_FILES         compose files, separated by spaces or line breaks
 #   COMPOSE_PROJECT_NAME  project name, so a caller command can use the stack too
-#   COMPOSE_WAIT_SECONDS  time limit until every service is healthy (default: 300)
+#   COMPOSE_WAIT_SECONDS  time limit until every service is in order (default: 300),
+#                         see compose-settle.mjs
 set -euo pipefail
 
 read -r -d '' -a names <<<"${COMPOSE_FILES:-}" || true
@@ -22,7 +23,11 @@ done
 case "${1:-}" in
 # The value of COMPOSE_FILE, so that docker compose in a caller command reads the same files.
 compose-file) printf '%s\n' "${names[@]}" | paste -sd: - ;;
-up) docker compose "${files[@]}" up --detach --build --wait --wait-timeout "${COMPOSE_WAIT_SECONDS:-300}" ;;
+up)
+	docker compose "${files[@]}" up --detach --build
+	# "up --wait" judges a one-shot service wrongly.
+	node "$(dirname "$0")/compose-settle.mjs" "${COMPOSE_WAIT_SECONDS:-300}" "${files[@]}"
+	;;
 logs)
 	docker compose "${files[@]}" ps --all
 	docker compose "${files[@]}" logs --no-color --tail 200

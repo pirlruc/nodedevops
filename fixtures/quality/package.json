@@ -15,10 +15,10 @@
   "devDependencies": {
     "@types/node": "24.19.5",
     "eslint": "10.17.0",
-    "knip": "6.56.0",
+    "knip": "6.58.0",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.75.0"
+    "typescript-eslint": "8.77.0"
   },
   "prettier": {
     "printWidth": 120

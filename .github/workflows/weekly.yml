@@ -30,7 +30,7 @@ jobs:
     with:
       working_directory: fixtures/web
       # Keep the version equal to @playwright/test in fixtures/web.
-      playwright_image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      playwright_image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
       base_url: http://127.0.0.1:8099
       compose_files: compose.yaml
       specification: counter.bombadil.js
@@ -62,7 +62,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: pirlruc/commondevops/.github/workflows/common-eol-watch.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/common-eol-watch.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
       product: nodejs
       versions_file: .github/workflows/node-quality.yml

@@ -14,8 +14,10 @@ tools=fixtures/quality/node_modules/.bin
 "${tools}/eslint" --config eslint.config.mjs scripts eslint.config.mjs
 for script in scripts/*.mjs scripts/browser/*.mjs; do node --check "${script}"; done
 npm ci --prefix fixtures/mutation
+npm ci --prefix fixtures/jsx
 bash scripts/test/quality-faults.sh
 bash scripts/test/mutation-faults.sh
+bash scripts/test/jsx-coverage-faults.sh
 bash scripts/test/pack-dist.test.sh
 bash scripts/test/stack.test.sh
 bash scripts/test/devops-ref-guard.test.sh

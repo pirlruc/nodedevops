@@ -19,9 +19,27 @@ jobs:
       packages: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     with:
-      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+      scripts_ref: 2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  # Sends the scan reports of this run to DefectDojo (CI-071). It runs while the
+  # repository variable DEFECTDOJO_URL is set.
+  upload-scans:
+    needs: [security]
+    if: >-
+      ${{ !cancelled() && vars.DEFECTDOJO_URL != '' &&
+      (needs.security.result == 'success' || needs.security.result == 'failure') }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write # The server checks the job's identity token.
+    uses: pirlruc/commondevops/.github/workflows/common-scan-upload.yml@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
+    with:
+      url: ${{ vars.DEFECTDOJO_URL }}
+    secrets:
+      cf_access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      cf_access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}

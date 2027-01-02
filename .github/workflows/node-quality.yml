@@ -19,7 +19,7 @@ on:
         default: npm test -- --coverage --coverage.reporter=json-summary
         required: false
       format_command:
-        description: Optional format check, for example "npx prettier --check ." (NODE-RUN-002)
+        description: Format check, for example "npx prettier --check .". Empty fails without a NODE-RUN-002 entry in docs/guardrail-deviations.yml
         type: string
         default: ""
         required: false
@@ -44,7 +44,7 @@ on:
         default: coverage/coverage-summary.json
         required: false
       statement_coverage:
-        description: Minimum statement coverage. 0 reads the pinned node profile of the caller, or uses 95 without guardrails_token (NODE-TEST-002)
+        description: Minimum statement coverage. 0 reads the pinned node profile of the caller, or uses 95 without guardrails_token. A lower value needs an entry in docs/guardrail-deviations.yml (NODE-TEST-002, CI-067)
         type: number
         default: 0
         required: false
@@ -54,7 +54,7 @@ on:
         default: 0
         required: false
       max_complexity:
-        description: Maximum cyclomatic complexity of a function, added on top of the caller's ESLint config. 0 reads max_cyclomatic_complexity of the pinned node profile, or uses 8 without guardrails_token (NODE-CPLX-001). ESLint must be in the lockfile
+        description: Maximum cyclomatic complexity of a function, added on top of the caller's ESLint config. 0 reads max_cyclomatic_complexity of the pinned node profile, or uses 8 without guardrails_token (NODE-CPLX-001). A higher value needs an entry in docs/guardrail-deviations.yml (CI-067). ESLint must be in the lockfile
         type: number
         default: 0
         required: false
@@ -83,6 +83,11 @@ on:
         type: string
         default: ""
         required: false
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label
+        type: string
+        default: '"ubuntu-24.04"'
+        required: false
       devops_ref:
         description: Commit or tag of this repo matching the uses pin (CI-034)
         type: string
@@ -104,7 +109,7 @@ concurrency:
 
 jobs:
   quality:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -124,10 +129,13 @@ jobs:
         env:
           REF: ${{ inputs.devops_ref }}
           REPO: ${{ github.repository }}
+          JOB: ${{ toJSON(job) }}
         run: |
           set -euo pipefail
           if [ -z "${REF}" ]; then
-            if [ "${REPO}" != "pirlruc/nodedevops" ]; then
+            # REPO is the caller. The job context names the repository of this file.
+            self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
+            if [ "${REPO}" != "${self}" ]; then
               echo "CI-034: pass devops_ref equal to the uses pin" >&2
               exit 1
             fi
@@ -169,7 +177,7 @@ jobs:
 
       - name: Check out the pinned node profile
         if: env.HAS_GUARDRAILS_TOKEN == 'true'
-        uses: pirlruc/commondevops/.github/actions/checkout-guardrails@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+        uses: pirlruc/commondevops/.github/actions/checkout-guardrails@2773fc57e3d6676584008f00a633f1a1950cedda # v6.36.1
         with:
           token: ${{ secrets.guardrails_token }}
           sparse_checkout: node/profile.thresholds.yml
@@ -200,9 +208,10 @@ jobs:
             echo "BRANCHES=${branches}"
             echo "MAX_COMPLEXITY=${complexity}"
           } >>"${GITHUB_ENV}"
-          # The profile requires these gates. Name the ones the caller left off.
-          if [ -z "${FORMAT//[[:space:]]/}" ]; then
-            echo "::warning::NODE-RUN-002: format_command is empty, so no formatter runs"
+          # The profile requires these gates. A formatter is left off only by record (CI-067).
+          if [ -z "${FORMAT//[[:space:]]/}" ] && ! node "${GATES}/deviations.mjs" NODE-RUN-002 format_command; then
+            echo "::error::NODE-RUN-002: format_command is empty, so no formatter runs" >&2
+            exit 1
           fi
           if [ "${KNIP}" != "true" ]; then
             echo "::warning::NODE-QUAL-003: run_knip is false, so unused files, exports, and dependencies are not checked"
@@ -217,6 +226,15 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # In node_modules, so that coverage and the linters of the caller leave it out.
+      # test_command adds it with --import after the JSX transform (NODE-TEST-002).
+      - name: Offer the JSX coverage hook
+        run: |
+          set -euo pipefail
+          mkdir -p node_modules/.nodedevops
+          cp "${GATES}/jsx-coverage.mjs" node_modules/.nodedevops/
+          echo "JSX_COVERAGE_HOOK=${PWD}/node_modules/.nodedevops/jsx-coverage.mjs" >>"${GITHUB_ENV}"
 
       - name: Format
         if: inputs.format_command != ''

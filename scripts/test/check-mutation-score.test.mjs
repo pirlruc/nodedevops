@@ -5,13 +5,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+process.env.MUTATION_TIMEOUT_MAX_PERCENT = "10";
 const SCRIPT = new URL("../check-mutation-score.mjs", import.meta.url).pathname;
 const path = join(mkdtempSync(join(tmpdir(), "mutation-")), "mutation.json");
 
-function run(statuses, floor = "70") {
+function run(statuses, floor = "70", ceiling = "10") {
   const mutants = statuses.map((status) => ({ status, mutatorName: "Block", location: { start: { line: 3 } } }));
   writeFileSync(path, JSON.stringify({ files: { "src/a.js": { mutants } } }));
-  const env = { ...process.env, MUTATION_SCORE: floor, GITHUB_STEP_SUMMARY: "" };
+  const env = {
+    ...process.env,
+    MUTATION_SCORE: floor,
+    MUTATION_TIMEOUT_MAX_PERCENT: ceiling,
+    GITHUB_STEP_SUMMARY: "",
+  };
   return spawnSync(process.execPath, [SCRIPT, path], { env, encoding: "utf8" });
 }
 const times = (count, status) => Array(count).fill(status);
@@ -56,4 +62,28 @@ test("a report without files and a floor that is not set fail", () => {
   assert.match(spawnSync(process.execPath, [SCRIPT, path], { env, encoding: "utf8" }).stderr, /no mutant was scored/);
   delete env.MUTATION_SCORE;
   assert.match(spawnSync(process.execPath, [SCRIPT, path], { env, encoding: "utf8" }).stderr, /not a percentage/);
+});
+
+test("a run that rests on timeouts fails, whatever its score (NODE-TEST-005)", () => {
+  for (const statuses of [[...times(128, "Timeout"), ...times(9, "Killed")], times(5, "Timeout")]) {
+    const result = run(statuses);
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /timed out.*mutation_timeout_max_percent.*concurrency.*timeoutMS/);
+  }
+});
+
+test("the share of timeouts may reach the ceiling, and the ceiling is the input", () => {
+  const statuses = [...times(2, "Timeout"), ...times(8, "Killed")];
+  assert.equal(run(statuses).status, 1);
+  assert.equal(run(statuses, "70", "20").status, 0);
+  assert.equal(run(times(3, "Killed"), "70", "0").status, 0);
+  for (const ceiling of ["", "x", "101", "-1"]) assert.equal(run(["Killed"], "70", ceiling).status, 1, ceiling);
+});
+
+test("the summary counts each outcome", () => {
+  const statuses = [...times(16, "Killed"), "Timeout", ...times(2, "Survived"), "NoCoverage", "Ignored"];
+  assert.match(
+    run(statuses).stdout,
+    /17 of 20 mutants detected: 16 killed, 1 timed out \(5\.00%, ceiling 10\), 2 survived, 1 no coverage/,
+  );
 });

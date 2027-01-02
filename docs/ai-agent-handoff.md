@@ -7,9 +7,9 @@ Reusable Node and TypeScript quality workflow. Callers pin a commit or tag and p
 | Item | Value |
 |------|-------|
 | Published tag | 1.11.0. Read the commit with `git rev-list -n1 1.11.0` |
-| guardrails | 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`) |
-| github-scaffold | 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), archetype `infra` |
-| commondevops | v6.33.0 (`f7932e71ccde0323e83423dc58a2633d8d1a6341`). The seven suppression files in `scripts/` are its copies; re-vendor them with every pin move (`check_vendored_copies`) |
+| guardrails | 1.25.3 |
+| github-scaffold | 1.25.4, archetype `infra` |
+| commondevops | v6.36.1 (`2773fc57e3d6676584008f00a633f1a1950cedda`). No copy of the suppression checker is kept: the job runs the checker of the pin (`pinned_script`) |
 
 ## Commands
 
@@ -25,11 +25,23 @@ It needs Docker, git, npm, and uv. `run-ops-local.sh` runs the jobs of `ci.yml` 
 
 | Item | State |
 |------|-------|
-| TypeScript 7 | Waits for typescript-eslint. The limit is in `.github/dependabot.yml` |
+| TypeScript 7 | Waits for typescript-eslint. The limit is in `.github/dependabot.yml`, review 2027-03-31 |
+| Licence | Apache-2.0 from the next release (`LICENSE`, `NOTICE`). Run `issues-sync.py` after the merge. NDO-NJORD-001 stays open for T4, the owner rewrite on the local `feature-njordlabs-move` branch |
+| Move to NjordLabs | The `repository: pirlruc/nodedevops` checkouts and the `pirlruc/commondevops` pins still name the owner |
+| Mutation and other epics | AXEANON, MUTGROUPS, STICKYBAR, and TEXTFILL are open |
+| `guardrails-report` through commondevops | The pin now has `common-guardrails-report`. The scaffold-seeded workflow stays |
+| DefectDojo upload | `upload-scans` runs only with the variable `DEFECTDOJO_URL`, plus the `CF_ACCESS_CLIENT_*` secrets behind Cloudflare Access. Not run on GitHub yet |
+| Dependabot #105 and #108 | #108 is folded into feature-wave22. #105 (minimatch 11.0.31) is too young until 2027-01-05; the branch has 11.0.26. Close both after the merge, or let Dependabot do it |
 
 ## Known pitfalls
 
-The analog submodules are private. Dependabot clones them with the `DEPENDABOT_GITHUB_TOKEN` secret through the `github-private` registry (CI-056). A public caller checkout does not clone them unless it has a read token. The coverage floors come from the inputs, or from the pinned profile when the caller passes `guardrails_token`. Without both they are 95, so a caller needs no token.
+The `--test-coverage` source maps apply only with `--enable-source-maps`. A coverage experiment without that flag shows the generated code and hides NDO-JSXCOV-001. Node 22 fails on a `registerHooks` load hook next to a CommonJS dependency, so `jsx-coverage.mjs` uses it only from Node 24.
+
+A host with the Debian `eslint` package resolves it from `/usr/share/nodejs`, so the test "a package without eslint fails" fails there. It passes in the Node container of local CI.
+
+`e2e-stack.sh up` does not use `--wait`. `compose-settle.mjs` judges the stack, as `compose_settle.py` of containerdevops does.
+
+The analog submodules are private. Dependabot clones them with the `DEPENDABOT_GITHUB_TOKEN` secret through the `github-private` registry (CI-056). A public caller checkout does not clone them unless it has a read token. The coverage floors come from the inputs, or from the pinned profile when the caller passes `guardrails_token`. A looser input needs a deviation entry (`scripts/deviations.mjs` reads it, block style only). Without both they are 95, so a caller needs no token.
 
 The scripts follow `eslint.config.mjs` and `.prettierrc.json`. `run-all.sh` takes ESLint and Prettier from `fixtures/quality`, so update them there. `docs.test.mjs` fails until the README and the examples pin the newest release of `CHANGELOG.md`: change all three in the release pull request.
 
@@ -49,6 +61,10 @@ A caller must grant every permission that the called workflow requests (CI-028, 
 
 The `ci-lint` and `ci-supply-chain` images are private packages. This repository has read access in the settings of each package. Without it, the container jobs stop with `manifest unknown`. `ops-repo-ci` needs `mount_runner_git: true` with them, or gitleaks fails because the image has no git. Scorecard fails in a `security.yml` run on a feature branch, because it supports only `main`.
 
+The upload pattern is `common-*-results*`. Keep the artifact names of the fixture calls outside it; `workflows.test.mjs` checks them.
+
+A Debian host Node cannot run the TypeScript tests of `fixtures/quality`. Use the Node container.
+
 Run `issues-sync.py` right after a merge that marks a task as done. The scaffold job on `main` fails while a done item is still open on GitHub.
 
 The scaffold sync rewrites `scripts/check-submodule-pins.sh`: it drops the scaffold check and keeps old values. Restore the file after a sync.
@@ -61,4 +77,4 @@ The fallback floors in the workflows (`read-floor.mjs <key> … <fallback>`) mus
 
 Every reusable tests `devops_ref` in the step "Require an immutable devops_ref (CI-034)" before its checkout. `scripts/test/devops-ref-guard.test.sh` runs the step of each workflow, so a new reusable needs the same step.
 
-*Last updated: 2026-12-23. Wave 21: 1.11.0, commondevops v6.33.0, devops_ref guard, Node end-of-life watch.*
+*Last updated: 2027-01-02. Wave 22, local branch feature-wave22: audit fixes (NDO-AUDIT22-001), runs_on and owner-free guards (NDO-NJORD-001), MUTTIMEOUT and JSXCOV, commondevops v6.36.1 and the scan upload (NDO-PIN-001), the Apache-2.0 licence (NDO-NJORD-001-T1). Not pushed and not released.*

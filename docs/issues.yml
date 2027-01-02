@@ -1053,3 +1053,534 @@ milestones:
                 - .github/workflows/weekly.yml
             verification:
               - A dry run prints the end of life of each version
+      - id: NDO-AXEANON-001
+        status: open
+        title: Check pages with and without a session in one axe run
+        overview:
+          problem: '`node-e2e.yml` opens every page of `axe_pages` with `storage_state`. A signed-in
+            visitor of the sign-in page is sent to the start page. The check then tests the start
+            page twice and never the sign-in page, and it passes.'
+          goal: A caller can name pages that open without a session, and a page that redirects does
+            not count as checked.
+        decision: In the context of interfaces with a sign-in, facing a check that uses one session
+          for all pages, we decided to add `axe_public_pages` and to fail when the final address differs
+          from the requested one, to achieve a result for every named page, accepting one more input.
+        acceptance_criteria:
+          - Pages in `axe_public_pages` open in a context without `storage_state`
+          - A redirect to another path fails with both addresses
+          - Both lists run in the light and the dark theme
+        guardrail_refs:
+          - WEB-A11Y-001
+        tasks:
+          - id: NDO-AXEANON-001-T1
+            status: open
+            title: Add the input and the redirect check to axe.mjs
+            instructions:
+              files:
+                - scripts/browser/axe.mjs
+                - .github/workflows/node-e2e.yml
+                - tests/
+            verification:
+              - A fixture with a planted contrast error on its sign-in page fails
+              - A fixture page that redirects fails with both addresses
+      - id: NDO-JSXCOV-001
+        status: done
+        title: Measure the line coverage of JSX modules correctly
+        overview:
+          problem: Node counts lines through source maps. The transform of a JSX file maps the generated
+            import of the JSX runtime to the first JSX element. Node then reports lines as missed
+            that a test ran. In one user interface, 99.8% of lines ran and the report showed 93.8%,
+            which is below the gate of 95%.
+          goal: The shared quality workflow gives the correct number for a JSX module, and a line
+            that did not run still counts as missed.
+        decision: In the context of React interfaces tested with `node --test`, facing source maps
+          that point generated code at a source line, we decided to drop the mappings of generated
+          imports before the measurement, to achieve a correct number with the same gate, accepting
+          a small load hook to maintain until the transform is fixed.
+        acceptance_criteria:
+          - A fixture component that a test runs in full reports 100%
+          - The same fixture with a branch that does not run reports the missed lines
+          - The gate values do not change
+        guardrail_refs:
+          - NODE-TEST-002
+        tasks:
+          - id: NDO-JSXCOV-001-T1
+            status: done
+            title: Add the load hook and two fixtures to the node test runner
+            instructions:
+              files:
+                - scripts/
+                - .github/workflows/node-quality.yml
+                - tests/
+            verification:
+              - The two fixtures give the expected line numbers on each supported Node version
+              - A project without JSX gives the same numbers as before
+      - id: NDO-MUTGROUPS-001
+        status: open
+        title: Let node-mutation run a package in groups with one score
+        overview:
+          problem: One package can be too large for one StrykerJS run, so a caller splits it into
+            groups of files. Today each group is a separate call of the workflow, and each call compares
+            only its own files with the floor. The groups are a hand-written list. A file that is
+            added to the configuration but to no group is never mutated, and every run stays green.
+            One caller had several modules outside all groups for some releases.
+          goal: A caller passes the groups in one call. The workflow runs them in parallel, adds the
+            counts, and compares one score with the floor. A file that the configuration mutates and
+            no group names fails the gate.
+        decision: In the context of scheduled mutation testing for a large package, facing a floor
+          for each group and modules that no group names, we decided to propose a groups input with
+          one job for each group and one gate over the added counts, to achieve one honest score for
+          the package, accepting a matrix job and a report artifact for each group.
+        architecture:
+          target: ''
+          modules:
+            - '`node-mutation.yml`'
+            - '`check-mutation-score.mjs`'
+        acceptance_criteria:
+          - An empty groups input behaves as today
+          - A group that writes no report fails the gate
+          - A file that the StrykerJS configuration mutates and no group names fails the gate
+          - Timed-out mutants are counted as NDO-MUTTIMEOUT-001 decides, over the added counts
+          - The harness has a pass case and a fail case with two groups
+        guardrail_refs:
+          - NODE-TEST-005
+          - CI-003
+          - CI-035
+        tasks:
+        - id: NDO-MUTGROUPS-001-T1
+          status: open
+          title: Add the groups input with one score over the added counts
+          instructions:
+            files:
+            - .github/workflows/node-mutation.yml
+            - scripts/
+          verification:
+          - An empty groups input behaves as today
+          - A group that writes no report fails, and so does a mutated file that no group names
+          - The harness has a pass case and a fail case with two groups
+          guardrail_refs:
+          - NODE-TEST-005
+          - CI-035
+      - id: NDO-MUTTIMEOUT-001
+        status: done
+        title: Refuse a mutation score that rests on timeouts
+        overview:
+          problem: 'scripts/check-mutation-score.mjs counts the status Timeout as detected, as Stryker
+            does. With the command runner, every mutant runs the whole test command, so too many runners
+            on a small hosted machine push every test run past the per-mutant limit. Two consumer
+            runs on the same day passed or scored 100% with almost every mutant timed out: one with
+            all of its mutants timed out, and one with 128 of 137. The summary line gives only the
+            detected count, so nothing in the job shows that the score measured nothing. A real hang
+            (a mutant that turns a loop infinite) is a correct kill, so timeouts cannot simply be
+            dropped.'
+          goal: The job summary prints killed, timed out, survived and no-coverage counts. The job
+            fails when timed-out mutants exceed a share of the scored mutants, with a default that
+            a healthy run stays well under, and the caller can raise it for a module that hangs by
+            design.
+        decision: In the context of the node-mutation workflow, which scores a StrykerJS run as killed
+          plus timed out over all scored mutants, facing runs where most mutants time out because
+          the runner is overloaded rather than because a test caught them, we decided to report timeouts
+          apart in the summary and to fail when they exceed a share of the scored mutants that the
+          caller can set, to achieve a score that cannot pass on a slow runner alone, accepting that
+          a module whose mutants genuinely hang needs the share raised with a reason.
+        architecture:
+          target: '- **Modules impacted:**'
+          modules:
+            - '- **source_adr:**'
+        acceptance_criteria:
+          - The summary line and the step summary give the killed, timeout, survived and no-coverage
+            counts
+          - The input mutation_timeout_max_percent fails the run when timeouts / scored is above it,
+            with a message that names concurrency and the per-mutant limit as the usual causes
+          - Without the input, the value comes from the pinned node profile (10 in guardrails 1.25.3),
+            and a higher input needs a deviation record
+          - scripts/test/check-mutation-score.test.mjs covers a run under the ratio, a run over it,
+            and a run with no timeouts
+          - docs/workflows.md documents the input and why a timeout counts as detected
+        guardrail_refs:
+          - NODE-TEST-005
+        tasks:
+          - id: NDO-MUTTIMEOUT-001-T1
+            status: done
+            title: Report timeouts apart and fail over a timeout share in check-mutation-score.mjs
+            instructions:
+              files:
+                - scripts/check-mutation-score.mjs
+                - scripts/test/check-mutation-score.test.mjs
+                - .github/workflows/node-mutation.yml
+                - docs/workflows.md
+            verification:
+              - node --test scripts/test/check-mutation-score.test.mjs
+              - A report with every mutant timed out fails, and the fixture run in fixtures/mutation
+                still passes
+      - id: NDO-STICKYBAR-001
+        status: open
+        title: Find a sticky bar that hides the focus or the heading after a navigation
+        overview:
+          problem: After a click on a tab or a link of a scrolled page, an app moves the focus to
+            the new heading. A sticky bar on top can then cover the heading and the tabs. axe does
+            not find it, because it reads one state of the page and does not navigate.
+          goal: A reusable browser check fails when a navigation leaves the focused element or the
+            current tab below a sticky or fixed bar.
+        decision: In the context of single-page apps with a sticky bar, facing a focus that ends below
+          it, we decided to add a navigation check next to `axe.mjs`, to achieve the proof of WCAG
+          2.4.11 on real navigation, accepting a longer browser job.
+        acceptance_criteria:
+          - The check scrolls down, follows each same-origin link of the listed pages, and compares
+            the box of the focused element with the element at its corners
+          - It fails on a page whose focus ends below a sticky bar, and passes with a correct `scroll-padding`
+          - It runs on a desktop and on a phone viewport
+        guardrail_refs:
+          - WEB-A11Y-001
+          - WEB-A11Y-005
+          - NODE-TEST-004
+        tasks:
+          - id: NDO-STICKYBAR-001-T1
+            status: open
+            title: Write the navigation check and a page that fails it
+            instructions:
+              files:
+                - scripts/browser/
+                - .github/workflows/node-e2e.yml
+            verification:
+              - A fixture page with a sticky bar and no `scroll-padding` fails
+              - The same page with `scroll-padding` passes
+      - id: NDO-TEXTFILL-001
+        status: open
+        title: Find text that breaks long before the edge of its card
+        overview:
+          problem: Paragraphs with a width limit of their own broke at half of the card on a computer.
+            Checks for overflow and accessibility passed, and only a person saw it.
+          goal: A caller gets a function for Playwright that lists each text of more than one line
+            that fills less than a stated share of its container.
+        decision: In the context of end-to-end checks of the layout, facing text with a maximum width
+          inside a wider card, which no accessibility or overflow check reports, we decided on a shared
+          browser check that compares the width of the text with the width of its container, to achieve
+          pages that use the space they have, accepting a list of exceptions for text that is narrow
+          on purpose.
+        architecture:
+          target: '- **Modules impacted:**'
+          modules:
+            - '- **source_adr:**'
+        acceptance_criteria:
+          - The check reports the text, its width, and the width of the container
+          - Text of one line, text in columns, and centred text are not reported
+          - The share is an input, and an exception needs a reason
+          - It runs at each width that the caller tests
+        guardrail_refs:
+          - NODE-TEST-004
+        tasks:
+          - id: NDO-TEXTFILL-001-T1
+            status: open
+            title: Add the function next to the axe check, with a page that fails and one that passes
+            instructions:
+              files:
+                - scripts/
+            verification:
+              - The page with the narrow text fails and names it, and the other page passes
+
+      - id: NDO-AUDIT22-001
+        status: done
+        title: Fix the verified findings of the 2026-12-27 audit
+        overview:
+          problem: >-
+            The audit of 1.11.0 found gates that a caller can lower without a record, gates
+            that pass without a check, and faults in the browser jobs. Each finding was
+            checked against the code before it was filed here.
+          goal: >-
+            Each confirmed finding is fixed, and a test that failed before the change shows
+            it.
+        decision: >-
+          In the context of the shared Node gates, facing inputs and reports that let a run
+          pass without a real check, we decided to fail each such case and to accept a
+          looser limit only with a recorded deviation, to achieve a green run that means the
+          guardrail holds, accepting that some callers turn red when they move the pin.
+        acceptance_criteria:
+          - 'Each finding has a task, and each task has a test that failed before the change'
+          - 'A caller that meets the node profile needs no new record'
+          - 'sh scripts/check-ci-local.sh passes'
+        guardrail_refs:
+          - CI-035
+          - CI-067
+          - NODE-TEST-002
+          - NODE-TEST-005
+          - NODE-RUN-002
+        tasks:
+          - id: NDO-AUDIT22-001-T1
+            status: done
+            title: Refuse a floor below the profile without a deviation record (NDO-BUG-01)
+            instructions:
+              files:
+                - scripts/read-floor.mjs
+                - scripts/deviations.mjs
+                - .github/workflows/node-quality.yml
+                - .github/workflows/node-mutation.yml
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'An input looser than the profile fails without an entry with the same key and repo_value, and a stricter input passes'
+            guardrail_refs:
+              - CI-067
+              - NODE-TEST-002
+          - id: NDO-AUDIT22-001-T2
+            status: done
+            title: Validate the complexity limit as a count (NDO-BUG-02)
+            instructions:
+              files:
+                - scripts/read-floor.mjs
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - '8.5 fails in read-floor.mjs and 120 is judged as a count'
+            guardrail_refs:
+              - NODE-CPLX-001
+          - id: NDO-AUDIT22-001-T3
+            status: done
+            title: Judge the Compose stack after up, one-shot services included (NDO-BUG-03)
+            instructions:
+              files:
+                - scripts/compose-settle.mjs
+                - scripts/e2e-stack.sh
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'bash scripts/test/browser-faults.sh passes with a one-shot that ends with 0 and fails with one that ends with 1'
+            guardrail_refs:
+              - NODE-TEST-004
+              - CI-035
+          - id: NDO-AUDIT22-001-T4
+            status: done
+            title: Keep localStorage of the storage state and move the PWA profile out of the checkout (NDO-BUG-04)
+            instructions:
+              files:
+                - scripts/browser/pwa.mjs
+                - scripts/browser/storage.mjs
+                - scripts/in-browser-image.sh
+                - .github/workflows/node-e2e.yml
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'bash scripts/test/browser-faults.sh passes with a state file that has only origins'
+            guardrail_refs:
+              - NODE-TEST-004
+          - id: NDO-AUDIT22-001-T5
+            status: done
+            title: Skip a detached frame and compare the whole address in the axe check (NDO-BUG-05)
+            instructions:
+              files:
+                - scripts/browser/axe.mjs
+                - scripts/browser/page-checks.mjs
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'A redirect to the same path with another query fails, and a trailing slash does not'
+            guardrail_refs:
+              - WEB-A11Y-001
+          - id: NDO-AUDIT22-001-T6
+            status: done
+            title: Name a missing Chromium and keep complexity off data files (NDO-BUG-06)
+            instructions:
+              files:
+                - scripts/bombadil.sh
+                - scripts/check-complexity.mjs
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'bash scripts/test/stack.test.sh'
+            guardrail_refs:
+              - NODE-CPLX-001
+          - id: NDO-AUDIT22-001-T7
+            status: done
+            title: Fail a mutation run that rests on timeouts (NDO-BUG-07)
+            instructions:
+              files:
+                - scripts/check-mutation-score.mjs
+                - .github/workflows/node-mutation.yml
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'A report with 128 of 137 mutants timed out fails'
+            guardrail_refs:
+              - NODE-TEST-005
+          - id: NDO-AUDIT22-001-T8
+            status: done
+            title: Require a formatter, match the Playwright image to the lockfile, and delete dead copies (NDO-DES-01)
+            instructions:
+              files:
+                - .github/workflows/node-quality.yml
+                - .github/workflows/node-e2e.yml
+                - .github/workflows/node-ui-property.yml
+                - scripts/check-playwright-image.mjs
+                - scripts/
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'An empty format_command fails without a NODE-RUN-002 deviation'
+              - 'An image of another version than @playwright/test fails'
+            guardrail_refs:
+              - NODE-RUN-002
+              - CI-018
+              - CI-034
+          - id: NDO-AUDIT22-001-T9
+            status: done
+            title: Upload the mutation report (NDO-IMP-01)
+            instructions:
+              files:
+                - .github/workflows/node-mutation.yml
+                - docs/workflows.md
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'node-mutation.yml uploads reports/mutation also after a failure'
+            guardrail_refs:
+              - CI-041
+              - NODE-TEST-005
+          - id: NDO-AUDIT22-001-T10
+            status: done
+            title: Meet the Dependabot policy of github-scaffold 1.25.4
+            instructions:
+              files:
+                - .github/dependabot.yml
+            verification:
+              - 'python3 .github/scaffold/scripts/check-dependabot-from.py .'
+              - 'python3 .github/scaffold/scripts/dependabot_registries.py .'
+            guardrail_refs:
+              - SC-DEP-003
+              - SC-DEP-005
+
+      - id: NDO-PIN-001
+        status: done
+        title: Move to commondevops v6.36.1 and upload the scan reports
+        overview:
+          problem: >-
+            The callers pin commondevops v6.33.0, and the scan reports of this repository
+            reach no findings server.
+          goal: >-
+            Every commondevops pin is v6.36.1, its caller requirements are met, and the
+            reports of this repository go to DefectDojo while a server is set.
+        decision: >-
+          In the context of the shared gates of commondevops, facing a move to v6.36.1
+          and fixtures that the same runs exercise, we decided to upload only the
+          artifacts of this repository's own scan jobs and only while DEFECTDOJO_URL is
+          set, to achieve findings that belong to this repository, accepting that the
+          upload is not proven until a server is set.
+        acceptance_criteria:
+          - 'Every commondevops pin is v6.36.1'
+          - 'No artifact of a fixture call matches the upload pattern'
+          - 'sh scripts/check-ci-local.sh passes'
+        guardrail_refs:
+          - CI-044
+          - CI-071
+          - SC-DEP-006
+        tasks:
+          - id: NDO-PIN-001-T1
+            status: done
+            title: Move the commondevops pins and meet the caller requirements
+            instructions:
+              files:
+                - .github/workflows/
+            verification:
+              - 'python3 .github/scaffold/scripts/check-dependabot-from.py .'
+              - 'python3 .github/scaffold/scripts/dependabot_registries.py .'
+            guardrail_refs:
+              - CI-034
+              - SC-DEP-005
+          - id: NDO-PIN-001-T2
+            status: done
+            title: Upload the scan reports of this repository
+            instructions:
+              files:
+                - .github/workflows/ci.yml
+                - .github/workflows/security.yml
+                - scripts/test/workflows.test.mjs
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'The required job needs upload-scans, and no fixture artifact matches the pattern'
+            guardrail_refs:
+              - CI-044
+              - CI-071
+          - id: NDO-PIN-001-T3
+            status: done
+            title: Update the fixture dependencies that are 7 days old
+            instructions:
+              files:
+                - fixtures/
+                - .github/workflows/ci.yml
+                - .github/workflows/weekly.yml
+            verification:
+              - 'sh scripts/check-ci-local.sh'
+              - 'npm audit reports no vulnerability in fixtures/quality, fixtures/mutation, and fixtures/web'
+            guardrail_refs:
+              - SC-DEP-006
+              - NODE-RUN-001
+
+      - id: NDO-NJORD-001
+        status: open
+        title: Prepare the move to NjordLabs
+        overview:
+          problem: >-
+            The repository is MIT, its reusable jobs fix the runner label, and the
+            devops_ref guards name the old owner, so they would refuse the self-tests after
+            a transfer.
+          goal: >-
+            The licence is Apache-2.0, every reusable job takes runs_on, and no guard names
+            an owner.
+        decision: >-
+          In the context of moving the shared workflow repositories to the NjordLabs
+          organisation under Apache-2.0, facing callers that must keep working before and
+          after the move, we decided to ship the licence, the runner input, and owner-free
+          guards now, to achieve a move that changes no result for a caller, accepting one
+          more release after the transfer for the owner of the checkouts.
+        acceptance_criteria:
+          - 'LICENSE is the Apache License 2.0'
+          - 'Every reusable job reads runs_on with the default ubuntu-24.04'
+          - 'No devops_ref guard names an owner'
+        guardrail_refs:
+          - SC-LIC-003
+          - CI-018
+          - CI-034
+        tasks:
+          - id: NDO-NJORD-001-T1
+            status: done
+            title: Move the licence to Apache-2.0
+            instructions:
+              files:
+                - LICENSE
+                - NOTICE
+                - README.md
+            verification:
+              - 'cmp LICENSE /usr/share/common-licenses/Apache-2.0'
+            guardrail_refs:
+              - SC-LIC-003
+          - id: NDO-NJORD-001-T2
+            status: done
+            title: Add runs_on to every reusable job
+            instructions:
+              files:
+                - .github/workflows/
+            verification:
+              - 'node --test scripts/test/*.test.mjs'
+              - 'No reusable job has a literal runs-on label'
+            guardrail_refs:
+              - CI-018
+          - id: NDO-NJORD-001-T3
+            status: done
+            title: Read the repository of the workflow in the devops_ref guards
+            instructions:
+              files:
+                - .github/workflows/
+                - scripts/test/devops-ref-guard.test.sh
+            verification:
+              - 'bash scripts/test/devops-ref-guard.test.sh'
+            guardrail_refs:
+              - CI-034
+
+          - id: NDO-NJORD-001-T4
+            status: open
+            title: Rewrite the owner on the move branch and merge it after the transfer
+            description: >-
+              The local branch feature-njordlabs-move changes pirlruc/<ops repo>,
+              pirlruc/forseti-report-action and ghcr.io/pirlruc to the NjordLabs
+              names and keeps pirlruc/guardrails, github-scaffold and methodologies.
+              It is pushed only after the owner transfers the repositories, and its
+              pins take the SHAs that commondevops and containerdevops have then.
+            instructions:
+              files:
+                - .github/workflows/
+                - README.md
+            verification:
+              - A case-insensitive search for pirlruc finds only the three documentation repositories
+              - The local CI passes on the branch
+            guardrail_refs:
+              - CI-018

@@ -33,9 +33,9 @@ cases:
   # Keep the image equal to @playwright/test in fixtures/web.
   node-e2e:
     github_only: [pass, fail]
-    pass: &web {working_directory: web, playwright_image: "mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe", base_url: "http://127.0.0.1:8099", compose_files: compose.yaml, artifact_name: e2e-pass, run_axe: true, axe_pages: /}
+    pass: &web {working_directory: web, playwright_image: "mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199", base_url: "http://127.0.0.1:8099", compose_files: compose.yaml, artifact_name: e2e-pass, run_axe: true, axe_pages: /}
     fail: {<<: *web, artifact_name: e2e-fail, prepare_command: "sed -i 's/ lang=\"en\"//' public/index.html"}
   node-ui-property:
     github_only: [pass, fail]
-    pass: &property {working_directory: web, playwright_image: "mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe", base_url: "http://127.0.0.1:8099", compose_files: compose.yaml, artifact_name: property-pass, specification: counter.bombadil.js, time_limit: 30s}
+    pass: &property {working_directory: web, playwright_image: "mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199", base_url: "http://127.0.0.1:8099", compose_files: compose.yaml, artifact_name: property-pass, specification: counter.bombadil.js, time_limit: 30s}
     fail: {<<: *property, artifact_name: property-fail, time_limit: 2m, prepare_command: "sed -i 's/Math.max(0, \\(.*\\));/\\1;/' public/app.js"}

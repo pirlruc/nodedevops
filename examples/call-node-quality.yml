@@ -16,5 +16,6 @@ jobs:
       devops_ref: 1.11.0
       working_directory: .
       node_version: "24"
+      format_command: npx prettier --check .
       strict_tsconfigs: tsconfig.json
       run_knip: true

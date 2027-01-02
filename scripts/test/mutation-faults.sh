@@ -12,7 +12,7 @@ cd "${WORK}/m"
 gate() {
 	rm -rf reports
 	COMMAND="npx --no-install stryker run" bash "${ROOT}/scripts/run-command.sh" mutation_command >"${WORK}/log" 2>&1 || return 2
-	MUTATION_SCORE=70 node "${ROOT}/scripts/check-mutation-score.mjs" reports/mutation/mutation.json >>"${WORK}/log" 2>&1
+	MUTATION_SCORE=70 MUTATION_TIMEOUT_MAX_PERCENT=10 node "${ROOT}/scripts/check-mutation-score.mjs" reports/mutation/mutation.json >>"${WORK}/log" 2>&1
 }
 expect() {
 	local got=0

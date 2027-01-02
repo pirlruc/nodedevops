@@ -8,6 +8,9 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isMain } from "./is-main.mjs";
 
+// Languages without functions, where an ESLint plugin does not know the rule.
+const DATA = "**/*.{json,jsonc,json5,md,css,html,yml,yaml}";
+
 // An inline config comment can raise the limit without a disable marker.
 const INLINE = /\/\*\s*eslint\s[^*]*\bcomplexity\b/;
 
@@ -44,7 +47,7 @@ export async function loadESLint(directory) {
 async function main([raw, ...paths]) {
   const max = limit(raw);
   const ESLint = await loadESLint(process.cwd());
-  const eslint = new ESLint({ overrideConfig: { rules: { complexity: ["error", max] } } });
+  const eslint = new ESLint({ overrideConfig: { ignores: [DATA], rules: { complexity: ["error", max] } } });
   const results = await eslint.lintFiles(paths.length > 0 ? paths : ["."]);
   if (results.length === 0) {
     throw new Error("ESLint checked no file");

@@ -13,10 +13,12 @@ guard() {
 	awk -v step="- name: ${STEP}" 'index($0, step) { found = 1 } found && /^ *$/ { exit } body { print } found && /run: \|/ { body = 1 }' "$1"
 }
 
-# expect pass|fail <workflow> <repository> <ref>
+# expect pass|fail <workflow> <repository> <ref> [repository of the workflow]
+# The job context names the repository of the workflow, whoever owns it.
 expect() {
-	local got=pass
-	REPO="$3" REF="$4" bash -c "$(guard "$2")" >/dev/null 2>&1 || got=fail
+	local got=pass job
+	job="$(printf '{\n  "workflow_repository": "%s"\n}' "${5:-pirlruc/nodedevops}")"
+	JOB="${job}" REPO="$3" REF="$4" bash -c "$(guard "$2")" >/dev/null 2>&1 || got=fail
 	if [[ "${got}" != "$1" ]]; then
 		echo "FAIL $2: '$4' from $3: want $1, got ${got}"
 		failed=1
@@ -40,6 +42,11 @@ for file in .github/workflows/*.yml; do
 	done
 	expect pass "${file}" pirlruc/nodedevops ""
 	expect fail "${file}" pirlruc/nodedevops main
+	# After a transfer, the self-tests of the new owner pass, and no guard names one.
+	expect pass "${file}" NjordLabs/nodedevops "" NjordLabs/nodedevops
+	expect fail "${file}" pirlruc/nodedevops "" NjordLabs/nodedevops
+	# Without the job context, a run without devops_ref fails.
+	expect fail "${file}" pirlruc/nodedevops "" " "
 done
 if [[ "${count}" -eq 0 ]]; then
 	echo "FAIL no workflow has the input devops_ref"

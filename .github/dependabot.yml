@@ -15,19 +15,38 @@ updates:
     directory: /
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    registries:
+      - github-private
     cooldown:
       default-days: 7
   - package-ecosystem: npm
     directories: ["/fixtures/*", "/scripts/browser"]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    registries:
+      - github-private
     ignore:
-      # typescript-eslint 8 supports TypeScript below 6.1. Remove the limit when it moves.
+      # typescript-eslint 8 supports TypeScript below 6.1, and lint and type-check run
+      # together (NODE-RUN-002). Remove the limit when it moves. review: 2027-03-31
       - dependency-name: typescript
         versions: [">=6.1.0"]
-      # The types follow the Node version of the workflows, which is 24.
+      # The types follow the Node version of the workflows, which is 24 (NODE-RUN-001).
+      # Move both together. review: 2027-06-30
       - dependency-name: "@types/node"
         versions: [">=25.0.0"]
+    cooldown:
+      default-days: 7
+  - package-ecosystem: docker-compose
+    directory: /fixtures/web
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
+    registries:
+      - github-private
+    ignore:
+      # The fixture runs the Node version of the workflows, which is 24 (NODE-RUN-001).
+      # Move it with @types/node. review: 2027-06-30
+      - dependency-name: node
+        versions: [">=25"]
     cooldown:
       default-days: 7
   - package-ecosystem: gitsubmodule

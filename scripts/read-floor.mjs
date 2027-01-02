@@ -50,6 +50,14 @@ function orgValue(key, profile, fallback) {
   return { value: Number(fallback), source: "org default" };
 }
 
+/** The value without an input. A pinned profile must have each key that is not optional. */
+function unset(key, org, profile) {
+  if (profile !== null && org.source !== "pinned profile" && !KEYS[key].optional) {
+    throw new Error(`${key} is not in the pinned profile`);
+  }
+  return org;
+}
+
 /** Resolve a threshold. An input of 0 means "not set". */
 export function resolveFloor(key, input, profile, fallback, record = RECORD) {
   const rule = KEYS[key];
@@ -58,12 +66,7 @@ export function resolveFloor(key, input, profile, fallback, record = RECORD) {
   }
   const set = inputValue(key, input, rule.kind);
   const org = orgValue(key, profile, fallback);
-  if (set === 0) {
-    if (profile !== null && org.source !== "pinned profile" && !rule.optional) {
-      throw new Error(`${key} is not in the pinned profile`);
-    }
-    return org;
-  }
+  if (set === 0) return unset(key, org, profile);
   if (!rule.looser(set, org.value)) {
     return { value: set, source: "input" };
   }

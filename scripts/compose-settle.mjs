@@ -44,13 +44,16 @@ function judgeExit(code, oneShot) {
   return oneShot && code === 0 ? "ok" : `exited with ${code}`;
 }
 
-/** "ok", "wait", or the reason why a container is not in order. */
-export function judge(state, oneShot) {
-  if (state.Status === "exited") return judgeExit(state.ExitCode ?? 1, oneShot);
-  if (state.Status !== "running") return "wait";
+function judgeRunning(state, oneShot) {
   const health = state.Health?.Status ?? "healthy";
   if (health === "unhealthy") return "is unhealthy";
   return oneShot || health === "starting" ? "wait" : "ok";
+}
+
+/** "ok", "wait", or the reason why a container is not in order. */
+export function judge(state, oneShot) {
+  if (state.Status === "exited") return judgeExit(state.ExitCode ?? 1, oneShot);
+  return state.Status === "running" ? judgeRunning(state, oneShot) : "wait";
 }
 
 /** The service, the judgement, and the status of each container. */

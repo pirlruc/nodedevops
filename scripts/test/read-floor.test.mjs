@@ -107,6 +107,9 @@ test("a higher timeout ceiling needs a deviation, and an old profile gives the o
   assert.equal(run(key, "0", { fallback: "10" }).stdout.trim(), "10");
   assert.equal(run(key, "0", { profile: "mutation_timeout_max_percent: 5\n", fallback: "10" }).stdout.trim(), "5");
   assert.equal(run(key, "25", { fallback: "10" }).status, 1);
-  assert.equal(run(key, "25", { fallback: "10", ...record(entry({ key, org_default: 10, repo_value: 25 })) }).status, 0);
+  assert.equal(
+    run(key, "25", { fallback: "10", ...record(entry({ key, org_default: 10, repo_value: 25 })) }).status,
+    0,
+  );
   assert.equal(run(key, "5", { fallback: "10" }).status, 0);
 });

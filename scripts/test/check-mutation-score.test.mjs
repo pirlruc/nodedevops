@@ -65,10 +65,7 @@ test("a report without files and a floor that is not set fail", () => {
 });
 
 test("a run that rests on timeouts fails, whatever its score (NODE-TEST-005)", () => {
-  for (const statuses of [
-    [...times(128, "Timeout"), ...times(9, "Killed")],
-    times(5, "Timeout"),
-  ]) {
+  for (const statuses of [[...times(128, "Timeout"), ...times(9, "Killed")], times(5, "Timeout")]) {
     const result = run(statuses);
     assert.equal(result.status, 1, result.stdout);
     assert.match(result.stderr, /timed out.*mutation_timeout_max_percent.*concurrency.*timeoutMS/);

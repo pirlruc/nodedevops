@@ -6,6 +6,7 @@
 //
 // Usage: node --enable-source-maps --import <transform> --import <this file> --test
 // It goes after the transform of the caller, so that it sees the result.
+import { Buffer } from "node:buffer";
 import * as module from "node:module";
 import { isMainThread } from "node:worker_threads";
 

@@ -1,6 +1,7 @@
 // The generated import of a JSX runtime points at the start of the file, and
 // nothing else changes (NDO-JSXCOV-001).
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
 import { SourceMap } from "node:module";
 import { test } from "node:test";
 import { correct, load } from "../jsx-coverage.mjs";

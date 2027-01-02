@@ -64,9 +64,15 @@ const config = { migrate: { restart: "no" }, web: {} };
 const options = { seconds: 1, pause: () => Promise.resolve() };
 
 test("it waits for a one-shot that ends after the others are ready", async () => {
-  const pass = stack(config, [{ migrate: running, web: running }, { migrate: exited(0), web: running }]);
+  const pass = stack(config, [
+    { migrate: running, web: running },
+    { migrate: exited(0), web: running },
+  ]);
   assert.deepEqual(await settle([], { ...options, docker: pass }), []);
-  const fail = stack(config, [{ migrate: running, web: running }, { migrate: exited(1), web: running }]);
+  const fail = stack(config, [
+    { migrate: running, web: running },
+    { migrate: exited(1), web: running },
+  ]);
   assert.deepEqual(await settle([], { ...options, docker: fail }), ["migrate exited with 1"]);
 });
 

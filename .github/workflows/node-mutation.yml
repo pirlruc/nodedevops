@@ -50,6 +50,11 @@ on:
         type: string
         default: ""
         required: false
+      runs_on:
+        description: JSON value for runs-on. Default is the hosted ubuntu-24.04 label
+        type: string
+        default: '"ubuntu-24.04"'
+        required: false
       devops_ref:
         description: Commit or tag of this repo matching the uses pin (CI-034)
         type: string
@@ -71,7 +76,7 @@ concurrency:
 
 jobs:
   mutation:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}
     timeout-minutes: ${{ inputs.timeout_minutes }}
     permissions:
       contents: read
@@ -91,10 +96,13 @@ jobs:
         env:
           REF: ${{ inputs.devops_ref }}
           REPO: ${{ github.repository }}
+          JOB: ${{ toJSON(job) }}
         run: |
           set -euo pipefail
           if [ -z "${REF}" ]; then
-            if [ "${REPO}" != "pirlruc/nodedevops" ]; then
+            # REPO is the caller. The job context names the repository of this file.
+            self="$(printf '%s\n' "${JOB}" | sed -n 's/.*"workflow_repository": *"\([^"]*\)".*/\1/p')"
+            if [ "${REPO}" != "${self}" ]; then
               echo "CI-034: pass devops_ref equal to the uses pin" >&2
               exit 1
             fi

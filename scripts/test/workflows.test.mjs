@@ -1,7 +1,7 @@
 // What the reusable workflows must hold, read as text.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -72,4 +72,18 @@ test("node-quality offers the JSX coverage hook after the install (NDO-JSXCOV-00
   const offer = text.indexOf("JSX_COVERAGE_HOOK=${PWD}/node_modules/.nodedevops/jsx-coverage.mjs");
   assert.ok(offer > text.indexOf("run: npm ci\n"));
   assert.ok(offer < text.indexOf("- name: Test"));
+});
+
+test("each reusable job takes its runner from runs_on (NDO-NJORD-001)", () => {
+  const names = readdirSync(new URL("../../.github/workflows/", import.meta.url));
+  const reusables = names.filter((name) => name.startsWith("node-"));
+  assert.equal(reusables.length, 5);
+  for (const name of reusables) {
+    const text = read(name);
+    const input = /^ {6}runs_on:\n(?: {8}.*\n)+/m.exec(text)?.[0] ?? "";
+    assert.match(input, /type: string\n/, name);
+    assert.match(input, /default: '"ubuntu-24\.04"'\n/, name);
+    const labels = [...text.matchAll(/^ {4}runs-on: (.*)$/gm)].map((match) => match[1]);
+    assert.deepEqual([...new Set(labels)], [`\${{ fromJSON(inputs.runs_on || '"ubuntu-24.04"') }}`], name);
+  }
 });

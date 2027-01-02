@@ -30,6 +30,16 @@ on:
         type: number
         default: 0
         required: false
+      mutation_timeout_max_percent:
+        description: Maximum share of scored mutants that time out, in percent. 0 reads the pinned node profile, or uses 10 without guardrails_token. A higher value needs an entry in docs/guardrail-deviations.yml (NODE-TEST-005, CI-067)
+        type: number
+        default: 0
+        required: false
+      artifact_name:
+        description: Name of the uploaded report. Empty gives one name for each working_directory, node_version, and concurrency_suffix
+        type: string
+        default: ""
+        required: false
       timeout_minutes:
         description: Time limit of the job
         type: number
@@ -130,10 +140,11 @@ jobs:
           token: ${{ secrets.guardrails_token }}
           sparse_checkout: node/profile.thresholds.yml
 
-      - name: Resolve the score floor
+      - name: Resolve the score floor and the timeout ceiling
         working-directory: ${{ github.workspace }}
         env:
           SCORE_INPUT: ${{ inputs.mutation_score }}
+          TIMEOUT_INPUT: ${{ inputs.mutation_timeout_max_percent }}
         run: |
           set -euo pipefail
           profile=""
@@ -145,7 +156,11 @@ jobs:
             mkdir docs/guardrails
           fi
           score="$(node "${GATES}/read-floor.mjs" mutation_score_min "${SCORE_INPUT}" "${profile}" 70)"
-          echo "MUTATION_SCORE=${score}" >>"${GITHUB_ENV}"
+          timeouts="$(node "${GATES}/read-floor.mjs" mutation_timeout_max_percent "${TIMEOUT_INPUT}" "${profile}" 10)"
+          {
+            echo "MUTATION_SCORE=${score}"
+            echo "MUTATION_TIMEOUT_MAX_PERCENT=${timeouts}"
+          } >>"${GITHUB_ENV}"
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -158,6 +173,7 @@ jobs:
         run: npm ci
 
       - name: Mutate
+        id: mutate
         env:
           COMMAND: ${{ inputs.mutation_command }}
           FRESH_REPORT: ${{ inputs.mutation_report }}
@@ -167,3 +183,29 @@ jobs:
         env:
           REPORT: ${{ inputs.mutation_report }}
         run: node "${GATES}/check-mutation-score.mjs" "${REPORT}"
+
+      - name: Name the report
+        id: name
+        if: always() && steps.mutate.outcome != 'skipped'
+        env:
+          NAME: ${{ inputs.artifact_name }}
+          CALL: ${{ inputs.working_directory }}|${{ inputs.node_version }}|${{ inputs.concurrency_suffix }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NAME}" ]; then
+            sum="$(printf '%s' "${CALL}" | sha256sum)"
+            NAME="mutation-report-${sum:0:8}"
+          fi
+          echo "name=${NAME}" >>"${GITHUB_OUTPUT}"
+
+      # Also after a failure, to read the survivors and the timeouts.
+      - name: Upload the report
+        if: always() && steps.mutate.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.name.outputs.name }}
+          path: |
+            ${{ inputs.working_directory }}/reports/mutation
+            ${{ inputs.working_directory }}/${{ inputs.mutation_report }}
+          if-no-files-found: warn
+          retention-days: 1

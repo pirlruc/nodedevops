@@ -1506,7 +1506,7 @@ milestones:
               - NODE-RUN-001
 
       - id: NDO-NJORD-001
-        status: done
+        status: open
         title: Prepare the move to NjordLabs
         overview:
           problem: >-
@@ -1565,3 +1565,22 @@ milestones:
               - 'bash scripts/test/devops-ref-guard.test.sh'
             guardrail_refs:
               - CI-034
+
+          - id: NDO-NJORD-001-T4
+            status: open
+            title: Rewrite the owner on the move branch and merge it after the transfer
+            description: >-
+              The local branch feature-njordlabs-move changes pirlruc/<ops repo>,
+              pirlruc/forseti-report-action and ghcr.io/pirlruc to the NjordLabs
+              names and keeps pirlruc/guardrails, github-scaffold and methodologies.
+              It is pushed only after the owner transfers the repositories, and its
+              pins take the SHAs that commondevops and containerdevops have then.
+            instructions:
+              files:
+                - .github/workflows/
+                - README.md
+            verification:
+              - A case-insensitive search for pirlruc finds only the three documentation repositories
+              - The local CI passes on the branch
+            guardrail_refs:
+              - CI-018
